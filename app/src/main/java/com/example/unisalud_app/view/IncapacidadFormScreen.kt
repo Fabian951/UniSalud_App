@@ -1,5 +1,10 @@
 package com.example.unisalud_app.view
 
+import android.graphics.Bitmap
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,22 +16,49 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.unisalud_app.util.ImageCompressor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IncapacidadFormScreen(
-    onSubmitted: (String, String, String) -> Unit,
+    onSubmitted: (startDate: String, endDate: String, photoName: String, photoBase64: String) -> Unit,
     onBack: () -> Unit
 ) {
     var startDate by remember { mutableStateOf("2025-05-15") }
     var endDate by remember { mutableStateOf("2025-05-17") }
     var diagnosisReason by remember { mutableStateOf("Infección respiratoria aguda con fiebre y tos persistente.") }
-    var hasPhotoSelected by remember { mutableStateOf(true) }
     var isSubmitting by remember { mutableStateOf(false) }
 
+    var photoBase64 by remember { mutableStateOf("") }
+    var photoName by remember { mutableStateOf("") }
+    var previewBitmap by remember { mutableStateOf<Bitmap?>(null) }
+
+    val context = LocalContext.current
     val scrollState = rememberScrollState()
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        uri?.let {
+            val bytes = context.contentResolver.openInputStream(it)?.use { stream ->
+                stream.readBytes()
+            }
+            if (bytes != null) {
+                val compressed = ImageCompressor.compressBytesToBase64(bytes)
+                if (compressed != null) {
+                    photoBase64 = compressed
+                    photoName = "Incapacidad_Certificado.jpg"
+                    previewBitmap = ImageCompressor.base64ToBitmap(compressed)
+                }
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -52,9 +84,9 @@ fun IncapacidadFormScreen(
                     Button(
                         onClick = {
                             isSubmitting = true
-                            onSubmitted(startDate, endDate, "Incapacidad_Digital_Captura.jpg")
+                            onSubmitted(startDate, endDate, photoName, photoBase64)
                         },
-                        enabled = !isSubmitting && hasPhotoSelected,
+                        enabled = !isSubmitting && photoBase64.isNotBlank(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp),
@@ -80,7 +112,7 @@ fun IncapacidadFormScreen(
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "Indica las fechas de tu incapacidad médica y adjunta la foto o PDF del certificado emitido por tu profesional de salud.",
+                text = "Indica las fechas de tu incapacidad médica y adjunta la foto del certificado emitido por tu profesional de salud.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -120,13 +152,17 @@ fun IncapacidadFormScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Foto o Documento de Incapacidad",
+                text = "Foto de Certificado de Incapacidad",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
 
             OutlinedCard(
-                onClick = { hasPhotoSelected = true },
+                onClick = {
+                    photoPickerLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp)
             ) {
@@ -136,24 +172,34 @@ fun IncapacidadFormScreen(
                         .padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(
-                        imageVector = if (hasPhotoSelected) Icons.Default.CheckCircle else Icons.Default.CameraAlt,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = if (hasPhotoSelected) "Certificado Adjuntado Correctamente" else "Tomar Foto o Seleccionar de Galería",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    if (hasPhotoSelected) {
-                        Spacer(modifier = Modifier.height(4.dp))
+                    if (previewBitmap != null) {
+                        Image(
+                            bitmap = previewBitmap!!.asImageBitmap(),
+                            contentDescription = "Vista previa del certificado",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(200.dp)
+                                .clip(RoundedCornerShape(12.dp)),
+                            contentScale = ContentScale.Crop
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Incapacidad_Digital_Captura.jpg (OCR Automático aplicado)",
+                            text = "Foto adjuntada (Toca para cambiar)",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.CameraAlt,
+                            contentDescription = null,
+                            modifier = Modifier.size(48.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Tocar para seleccionar foto del certificado",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }

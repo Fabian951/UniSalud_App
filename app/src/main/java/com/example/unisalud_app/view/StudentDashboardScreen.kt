@@ -15,30 +15,32 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.unisalud_app.model.IncapacidadItem
-import com.example.unisalud_app.model.UniSaludRepository
+import com.example.unisalud_app.model.ScheduleItem
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudentDashboardScreen(
     studentEmail: String,
+    schedule: List<ScheduleItem> = emptyList(),
+    incapacidades: List<IncapacidadItem> = emptyList(),
     onNavigateToUpload: () -> Unit,
+    onViewFullSchedule: () -> Unit = {},
     onLogout: () -> Unit
 ) {
-    val studentIncapacidades = UniSaludRepository.incapacidades
-
     // Dynamic detection of today's day in Spanish
     val todayName = when (LocalDate.now().dayOfWeek) {
-        java.time.DayOfWeek.MONDAY -> "Lunes"
-        java.time.DayOfWeek.TUESDAY -> "Martes"
-        java.time.DayOfWeek.WEDNESDAY -> "Miércoles"
-        java.time.DayOfWeek.THURSDAY -> "Jueves"
-        java.time.DayOfWeek.FRIDAY -> "Viernes"
-        java.time.DayOfWeek.SATURDAY -> "Sábado"
-        java.time.DayOfWeek.SUNDAY -> "Domingo"
+        DayOfWeek.MONDAY -> "Lunes"
+        DayOfWeek.TUESDAY -> "Martes"
+        DayOfWeek.WEDNESDAY -> "Miércoles"
+        DayOfWeek.THURSDAY -> "Jueves"
+        DayOfWeek.FRIDAY -> "Viernes"
+        DayOfWeek.SATURDAY -> "Sábado"
+        DayOfWeek.SUNDAY -> "Domingo"
     }
 
-    val todaysSchedule = UniSaludRepository.sampleSchedule.filter { it.dayOfWeek.equals(todayName, ignoreCase = true) }
+    val todaysSchedule = schedule.filter { it.dayOfWeek.equals(todayName, ignoreCase = true) }
 
     Scaffold(
         topBar = {
@@ -50,6 +52,9 @@ fun StudentDashboardScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = onViewFullSchedule) {
+                        Icon(Icons.Default.CalendarMonth, contentDescription = "Ver Horario Completo")
+                    }
                     IconButton(onClick = onLogout) {
                         Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Cerrar Sesión")
                     }
@@ -102,15 +107,15 @@ fun StudentDashboardScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                             }
-                            Badge(containerColor = MaterialTheme.colorScheme.primary) {
-                                Text("${todaysSchedule.size} clases", modifier = Modifier.padding(4.dp))
+                            TextButton(onClick = onViewFullSchedule) {
+                                Text("Ver Todo")
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
 
-                        if (UniSaludRepository.sampleSchedule.isEmpty()) {
-                            Text("No has configurado tu horario. Vuelve a iniciar sesión para cargarlo.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                        if (schedule.isEmpty()) {
+                            Text("No has configurado tu horario de clases.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                         } else if (todaysSchedule.isEmpty()) {
                             Text("No tienes clases programadas para hoy ($todayName). ¡Disfruta tu día libre!", style = MaterialTheme.typography.bodyMedium)
                         } else {
@@ -161,7 +166,7 @@ fun StudentDashboardScreen(
                 )
             }
 
-            if (studentIncapacidades.isEmpty()) {
+            if (incapacidades.isEmpty()) {
                 item {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -181,7 +186,7 @@ fun StudentDashboardScreen(
                     }
                 }
             } else {
-                items(studentIncapacidades) { inc ->
+                items(incapacidades) { inc ->
                     IncapacidadCard(incapacidad = inc)
                 }
             }

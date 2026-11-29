@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "712484173408",
+    "project_id": "unisalud-3bece",
+    "storage_bucket": "unisalud-3bece.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:712484173408:android:81d1332d1605cf38fe3505",
+        "android_client_info": {
+          "package_name": "com.example.unisalud_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCAYiXkdsM73GAe_xDZYAgW8PUhURsFlhc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

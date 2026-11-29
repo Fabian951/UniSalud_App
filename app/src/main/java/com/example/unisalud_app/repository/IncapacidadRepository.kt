@@ -1,0 +1,94 @@
+package com.example.unisalud_app.repository
+
+import com.example.unisalud_app.model.IncapacidadItem
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.tasks.await
+
+class IncapacidadRepository(
+    private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
+) {
+    private val collection = db.collection("incapacidades")
+
+    suspend fun create(item: IncapacidadItem): AppResult<String> {
+        return try {
+            val docRef = collection.add(item).await()
+            AppResult.Success(docRef.id)
+        } catch (e: Exception) {
+            AppResult.Error(e.localizedMessage ?: "Error al crear la incapacidad.")
+        }
+    }
+
+    fun observeByStudent(studentId: String): Flow<AppResult<List<IncapacidadItem>>> = callbackFlow {
+        val listener = collection.whereEqualTo("studentId", studentId)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    trySend(AppResult.Error(error.localizedMessage ?: "Error al observar incapacidades del estudiante."))
+                    return@addSnapshotListener
+                }
+                if (snapshot != null) {
+                    val items = snapshot.documents.mapNotNull { doc ->
+                        doc.toObject(IncapacidadItem::class.java)
+                    }.sortedByDescending { it.submissionDate }
+                    trySend(AppResult.Success(items))
+                }
+            }
+        awaitClose { listener.remove() }
+    }
+
+    fun observeAll(): Flow<AppResult<List<IncapacidadItem>>> = callbackFlow {
+        val listener = collection.addSnapshotListener { snapshot, error ->
+            if (error != null) {
+                trySend(AppResult.Error(error.localizedMessage ?: "Error al observar incapacidades."))
+                return@addSnapshotListener
+            }
+            if (snapshot != null) {
+                val items = snapshot.documents.mapNotNull { doc ->
+                    doc.toObject(IncapacidadItem::class.java)
+                }.sortedByDescending { it.submissionDate }
+                trySend(AppResult.Success(items))
+            }
+        }
+        awaitClose { listener.remove() }
+    }
+
+    suspend fun getById(id: String): AppResult<IncapacidadItem?> {
+        return try {
+            val snapshot = collection.document(id).get().await()
+            val item = snapshot.toObject(IncapacidadItem::class.java)
+            AppResult.Success(item)
+        } catch (e: Exception) {
+            AppResult.Error(e.localizedMessage ?: "Error al obtener la incapacidad.")
+        }
+    }
+
+    suspend fun updateStatus(
+        id: String,
+        status: String,
+        observations: String,
+        reviewedBy: String
+    ): AppResult<Unit> {
+        return try {
+            val updates = mapOf(
+                "status" to status,
+                "observations" to observations,
+                "reviewedBy" to reviewedBy
+            )
+            collection.document(id).update(updates).await()
+            AppResult.Success(Unit)
+        } catch (e: Exception) {
+            AppResult.Error(e.localizedMessage ?: "Error al actualizar la incapacidad.")
+        }
+    }
+
+    suspend fun delete(id: String): AppResult<Unit> {
+        return try {
+            collection.document(id).delete().await()
+            AppResult.Success(Unit)
+        } catch (e: Exception) {
+            AppResult.Error(e.localizedMessage ?: "Error al eliminar la incapacidad.")
+        }
+    }
+}

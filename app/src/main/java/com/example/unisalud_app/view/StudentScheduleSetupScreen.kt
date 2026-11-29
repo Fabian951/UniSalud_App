@@ -1,36 +1,49 @@
 package com.example.unisalud_app.view
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.unisalud_app.model.ScheduleItem
-import com.example.unisalud_app.model.UniSaludRepository
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudentScheduleSetupScreen(
-    onScheduleConfirmed: () -> Unit
+    isProcessing: Boolean = false,
+    extractedSchedule: List<ScheduleItem> = emptyList(),
+    errorMessage: String? = null,
+    onImageSelected: (ByteArray) -> Unit,
+    onItemRemoved: (Int) -> Unit = {},
+    onConfirm: () -> Unit
 ) {
-    var hasUploaded by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val hasUploaded = extractedSchedule.isNotEmpty()
 
-    val defaultParsedSchedule = listOf(
-        ScheduleItem("Lunes", "08:00", "10:00", "Cálculo Diferencial", "Dr. Roberto Gómez", "roberto.gomez@tuuniversidad.edu.co", "Auditorio 301"),
-        ScheduleItem("Martes", "10:15", "12:00", "Física Mecánica", "Dra. María Pérez", "maria.perez@tuuniversidad.edu.co", "Lab Física 102"),
-        ScheduleItem("Miércoles", "14:00", "16:00", "Programación Orientada a Objetos", "Ing. Carlos Ruiz", "carlos.ruiz@tuuniversidad.edu.co", "Sistemas 204"),
-        ScheduleItem("Jueves", "08:00", "10:00", "Álgebra Lineal", "Dr. Roberto Gómez", "roberto.gomez@tuuniversidad.edu.co", "Salón 402"),
-        ScheduleItem("Viernes", "10:00", "12:00", "Bases de Datos", "Dra. Ana Torres", "ana.torres@tuuniversidad.edu.co", "Sistemas 105")
-    )
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        uri?.let {
+            val bytes = context.contentResolver.openInputStream(it)?.use { stream ->
+                stream.readBytes()
+            }
+            bytes?.let { b -> onImageSelected(b) }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -49,11 +62,8 @@ fun StudentScheduleSetupScreen(
             ) {
                 Box(modifier = Modifier.padding(16.dp)) {
                     Button(
-                        onClick = {
-                            UniSaludRepository.setUploadedSchedule(defaultParsedSchedule)
-                            onScheduleConfirmed()
-                        },
-                        enabled = hasUploaded,
+                        onClick = onConfirm,
+                        enabled = hasUploaded && !isProcessing,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp),
@@ -88,7 +98,11 @@ fun StudentScheduleSetupScreen(
 
             item {
                 OutlinedCard(
-                    onClick = { hasUploaded = true },
+                    onClick = {
+                        photoPickerLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.outlinedCardColors(
@@ -102,27 +116,42 @@ fun StudentScheduleSetupScreen(
                             .padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Icon(
-                            imageVector = if (hasUploaded) Icons.Default.CheckCircle else Icons.Default.AddPhotoAlternate,
-                            contentDescription = null,
-                            modifier = Modifier.size(56.dp),
-                            tint = if (hasUploaded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = if (hasUploaded) "Horario cargado con éxito (AI Procesado)" else "Tocar para subir foto de horario o PDF",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        if (hasUploaded) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "Archivo: Horario_2025_1_Ingenieria.png",
-                                style = MaterialTheme.typography.bodySmall,
+                        if (isProcessing) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(48.dp),
                                 color = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = "Analizando horario con IA...",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        } else {
+                            Icon(
+                                imageVector = if (hasUploaded) Icons.Default.CheckCircle else Icons.Default.AddPhotoAlternate,
+                                contentDescription = null,
+                                modifier = Modifier.size(56.dp),
+                                tint = if (hasUploaded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = if (hasUploaded) "Horario procesado. Toca para cambiar foto." else "Tocar para seleccionar foto de horario",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
+                }
+            }
+
+            if (!errorMessage.isNullOrEmpty()) {
+                item {
+                    Text(
+                        text = errorMessage,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
 
@@ -130,13 +159,13 @@ fun StudentScheduleSetupScreen(
                 item {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Vista Previa de Materias Detectadas por IA:",
+                        text = "Materias Detectadas (${extractedSchedule.size}):",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                 }
 
-                items(defaultParsedSchedule) { schedule ->
+                itemsIndexed(extractedSchedule) { index, item ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
@@ -156,19 +185,26 @@ fun StudentScheduleSetupScreen(
                             Spacer(modifier = Modifier.width(16.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = schedule.subjectName,
+                                    text = item.subjectName,
                                     style = MaterialTheme.typography.bodyLarge,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "${schedule.dayOfWeek} • ${schedule.startTime} - ${schedule.endTime} (${schedule.room})",
+                                    text = "${item.dayOfWeek} • ${item.startTime} - ${item.endTime} (${item.room})",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = "Prof: ${schedule.professorName}",
+                                    text = "Prof: ${item.professorName}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            IconButton(onClick = { onItemRemoved(index) }) {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = "Eliminar materia",
+                                    tint = MaterialTheme.colorScheme.error
                                 )
                             }
                         }

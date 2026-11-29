@@ -8,85 +8,176 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
-import com.example.unisalud_app.view.*
-import com.example.unisalud_app.viewmodel.Screen
-import com.example.unisalud_app.viewmodel.UniSaludViewModel
+import com.example.unisalud_app.model.User
+import com.example.unisalud_app.model.UserRole
 import com.example.unisalud_app.ui.theme.UniSalud_AppTheme
+import com.example.unisalud_app.view.*
+import com.example.unisalud_app.viewmodel.*
 
 class MainActivity : ComponentActivity() {
-    private val viewModel: UniSaludViewModel by viewModels()
+    private val mainViewModel: UniSaludViewModel by viewModels()
+    private val authViewModel: AuthViewModel by viewModels()
+    private val incapacidadViewModel: IncapacidadViewModel by viewModels()
+    private val scheduleViewModel: ScheduleViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             UniSalud_AppTheme {
+                LaunchedEffect(Unit) {
+                    authViewModel.restoreSession { user ->
+                        handleUserSuccess(user)
+                    }
+                }
+
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    when (val screen = viewModel.currentScreen) {
+                    when (val screen = mainViewModel.currentScreen) {
                         is Screen.Login -> {
                             LoginScreen(
-                                onLoginSuccess = { role, email ->
-                                    viewModel.login(role, email)
+                                loading = authViewModel.loading,
+                                errorMessage = authViewModel.errorMessage,
+                                onLogin = { email, password ->
+                                    authViewModel.login(email, password) { user ->
+                                        handleUserSuccess(user)
+                                    }
+                                },
+                                onRegister = { email, password, fullName, code ->
+                                    authViewModel.register(email, password, fullName, code) { user ->
+                                        handleUserSuccess(user)
+                                    }
                                 }
                             )
                         }
                         is Screen.StudentSetup -> {
                             StudentScheduleSetupScreen(
-                                onScheduleConfirmed = {
-                                    viewModel.confirmScheduleSetup()
+                                isProcessing = scheduleViewModel.isProcessing,
+                                extractedSchedule = scheduleViewModel.extractedSchedule,
+                                errorMessage = scheduleViewModel.errorMessage,
+                                onImageSelected = { bytes ->
+                                    scheduleViewModel.processImage(bytes)
+                                },
+                                onItemRemoved = { index ->
+                                    scheduleViewModel.removeItem(index)
+                                },
+                                onConfirm = {
+                                    val uid = authViewModel.currentUser?.id ?: ""
+                                    if (uid.isNotEmpty()) {
+                                        scheduleViewModel.confirm(uid) {
+                                            mainViewModel.confirmScheduleSetup()
+                                        }
+                                    } else {
+                                        mainViewModel.confirmScheduleSetup()
+                                    }
                                 }
                             )
                         }
                         is Screen.StudentDashboard -> {
                             StudentDashboardScreen(
-                                studentEmail = viewModel.currentUserEmail.ifEmpty { "estudiante@tuuniversidad.edu.co" },
+                                studentEmail = authViewModel.currentUser?.email ?: "estudiante@tuuniversidad.edu.co",
+                                schedule = scheduleViewModel.schedule,
+                                incapacidades = incapacidadViewModel.incapacidades,
                                 onNavigateToUpload = {
-                                    viewModel.navigateToUploadIncapacidad()
+                                    mainViewModel.navigateToUploadIncapacidad()
+                                },
+                                onViewFullSchedule = {
+                                    mainViewModel.navigateToScheduleView()
                                 },
                                 onLogout = {
-                                    viewModel.logout()
+                                    authViewModel.logout()
+                                    mainViewModel.logout()
+                                }
+                            )
+                        }
+                        is Screen.ScheduleView -> {
+                            ScheduleScreen(
+                                schedule = scheduleViewModel.schedule,
+                                onBack = {
+                                    mainViewModel.navigateBackToStudentDashboard()
                                 }
                             )
                         }
                         is Screen.IncapacidadForm -> {
                             IncapacidadFormScreen(
-                                onSubmitted = { start, end, photo ->
-                                    viewModel.submitIncapacidad(start, end, photo)
+                                onSubmitted = { start, end, photoName, photoBase64 ->
+                                    val student = authViewModel.currentUser
+                                    if (student != null) {
+                                        incapacidadViewModel.submit(
+                                            startDate = start,
+                                            endDate = end,
+                                            photoName = photoName,
+                                            photoBase64 = photoBase64,
+                                            student = student,
+                                            schedule = scheduleViewModel.schedule.take(2)
+                                        ) {
+                                            mainViewModel.navigateBackToStudentDashboard()
+                                        }
+                                    }
                                 },
                                 onBack = {
-                                    viewModel.navigateBackToStudentDashboard()
+                                    mainViewModel.navigateBackToStudentDashboard()
                                 }
                             )
                         }
                         is Screen.DoctorDashboard -> {
                             DoctorDashboardScreen(
-                                doctorEmail = viewModel.currentUserEmail.ifEmpty { "medico.salud@tuuniversidad.edu.co" },
+                                doctorEmail = authViewModel.currentUser?.email ?: "medico.salud@tuuniversidad.edu.co",
+                                incapacidades = incapacidadViewModel.incapacidades,
                                 onSelectIncapacidad = { inc ->
-                                    viewModel.selectIncapacidadForDoctor(inc)
+                                    mainViewModel.selectIncapacidadForDoctor(inc)
                                 },
                                 onLogout = {
-                                    viewModel.logout()
+                                    authViewModel.logout()
+                                    mainViewModel.logout()
                                 }
                             )
                         }
                         is Screen.DoctorValidation -> {
                             DoctorValidationScreen(
                                 incapacidad = screen.incapacidad,
+                                photoBase64 = incapacidadViewModel.currentPhotoBase64,
+                                loadingPhoto = incapacidadViewModel.loadingPhoto,
+                                onLoadPhoto = {
+                                    incapacidadViewModel.loadPhoto(screen.incapacidad.id)
+                                },
                                 onStatusUpdated = { newStatus, obs ->
-                                    viewModel.updateIncapacidadStatus(screen.incapacidad.id, newStatus, obs)
+                                    val doctorEmail = authViewModel.currentUser?.email ?: "medico@tuuniversidad.edu.co"
+                                    incapacidadViewModel.updateStatus(
+                                        id = screen.incapacidad.id,
+                                        status = newStatus,
+                                        observations = obs,
+                                        doctorEmail = doctorEmail
+                                    ) {
+                                        mainViewModel.navigateBackToDoctorDashboard()
+                                    }
                                 },
                                 onBack = {
-                                    viewModel.logout() // or back to dashboard
-                                    viewModel.login(com.example.unisalud_app.model.UserRole.DOCTOR, viewModel.currentUserEmail.ifEmpty { "medico.salud@tuuniversidad.edu.co" })
+                                    mainViewModel.navigateBackToDoctorDashboard()
                                 }
                             )
                         }
                     }
                 }
+            }
+        }
+    }
+
+    private fun handleUserSuccess(user: User) {
+        if (user.role.equals("DOCTOR", ignoreCase = true)) {
+            incapacidadViewModel.observeForDoctor()
+            mainViewModel.login(UserRole.DOCTOR, user.email)
+        } else {
+            incapacidadViewModel.observeForStudent(user.id)
+            scheduleViewModel.load(user.id)
+            if (user.hasSchedule) {
+                mainViewModel.confirmScheduleSetup()
+            } else {
+                mainViewModel.login(UserRole.STUDENT, user.email)
             }
         }
     }

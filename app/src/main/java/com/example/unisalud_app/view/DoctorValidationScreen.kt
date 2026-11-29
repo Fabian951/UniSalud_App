@@ -1,5 +1,6 @@
 package com.example.unisalud_app.view
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -14,21 +15,30 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.unisalud_app.model.IncapacidadItem
-import java.util.Locale
+import com.example.unisalud_app.util.ImageCompressor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DoctorValidationScreen(
     incapacidad: IncapacidadItem,
+    photoBase64: String? = null,
+    loadingPhoto: Boolean = false,
+    onLoadPhoto: () -> Unit = {},
     onStatusUpdated: (String, String) -> Unit,
     onBack: () -> Unit
 ) {
     var observations by remember { mutableStateOf(incapacidad.observations) }
     var zoomLevel by remember { mutableStateOf(1f) }
     val scrollState = rememberScrollState()
+
+    LaunchedEffect(incapacidad.id) {
+        onLoadPhoto()
+    }
 
     Scaffold(
         topBar = {
@@ -73,7 +83,7 @@ fun DoctorValidationScreen(
 
                     Button(
                         onClick = {
-                            onStatusUpdated("Aprobada", observations.ifEmpty { "Aprobado. Notificación automática enviada a profesores mediante Firebase Cloud Functions." })
+                            onStatusUpdated("Aprobada", observations.ifEmpty { "Aprobado. Notificación automática enviada a profesores." })
                         },
                         modifier = Modifier
                             .weight(1f)
@@ -132,7 +142,7 @@ fun DoctorValidationScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Certificado Médico (Alta Resolución)",
+                            text = "Certificado Médico",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -146,29 +156,42 @@ fun DoctorValidationScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(200.dp)
+                            .height((250 * zoomLevel).dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                         contentAlignment = Alignment.Center
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                imageVector = Icons.Default.Description,
-                                contentDescription = null,
-                                modifier = Modifier.size(64.dp),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = incapacidad.photoPlaceholder,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Text(
-                                text = "Zoom actual: ${String.format(Locale.getDefault(), "%.1f", zoomLevel)}x (Toca lupa para acercar)",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        if (loadingPhoto) {
+                            CircularProgressIndicator()
+                        } else if (!photoBase64.isNullOrBlank()) {
+                            val bitmap = remember(photoBase64) {
+                                ImageCompressor.base64ToBitmap(photoBase64)
+                            }
+                            if (bitmap != null) {
+                                Image(
+                                    bitmap = bitmap.asImageBitmap(),
+                                    contentDescription = "Certificado Médico",
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Fit
+                                )
+                            } else {
+                                Text("No se pudo decodificar la imagen.")
+                            }
+                        } else {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(
+                                    imageVector = Icons.Default.Description,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(64.dp),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = incapacidad.photoPlaceholder,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
                         }
                     }
                 }

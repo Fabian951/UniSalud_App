@@ -7,8 +7,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Numbers
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,17 +24,20 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.unisalud_app.model.UserRole
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(
-    onLoginSuccess: (UserRole, String) -> Unit
+    loading: Boolean = false,
+    errorMessage: String? = null,
+    onLogin: (email: String, password: String) -> Unit,
+    onRegister: (email: String, password: String, fullName: String, code: String) -> Unit
 ) {
+    var isRegisterMode by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var selectedRole by remember { mutableStateOf(UserRole.STUDENT) }
-    var errorMessage by remember { mutableStateOf("") }
+    var fullName by remember { mutableStateOf("") }
+    var studentCode by remember { mutableStateOf("") }
 
     val scrollState = rememberScrollState()
 
@@ -84,28 +89,56 @@ fun LoginScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 SegmentedButton(
-                    selected = selectedRole == UserRole.STUDENT,
-                    onClick = {
-                        selectedRole = UserRole.STUDENT
-                        email = "estudiante@tuuniversidad.edu.co"
-                    },
+                    selected = !isRegisterMode,
+                    onClick = { isRegisterMode = false },
                     shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
                 ) {
-                    Text("Estudiante")
+                    Text("Iniciar sesión")
                 }
                 SegmentedButton(
-                    selected = selectedRole == UserRole.DOCTOR,
-                    onClick = {
-                        selectedRole = UserRole.DOCTOR
-                        email = "medico.salud@tuuniversidad.edu.co"
-                    },
+                    selected = isRegisterMode,
+                    onClick = { isRegisterMode = true },
                     shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
                 ) {
-                    Text("Médico")
+                    Text("Crear cuenta")
                 }
             }
 
             Spacer(modifier = Modifier.height(24.dp))
+
+            if (isRegisterMode) {
+                OutlinedTextField(
+                    value = fullName,
+                    onValueChange = { fullName = it },
+                    label = { Text("Nombre Completo") },
+                    leadingIcon = { Icon(Icons.Default.Badge, contentDescription = null) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Text,
+                        imeAction = ImeAction.Next
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                OutlinedTextField(
+                    value = studentCode,
+                    onValueChange = { studentCode = it },
+                    label = { Text("Código Estudiantil") },
+                    leadingIcon = { Icon(Icons.Default.Numbers, contentDescription = null) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Next
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+            }
 
             OutlinedTextField(
                 value = email,
@@ -138,7 +171,7 @@ fun LoginScreen(
                 shape = RoundedCornerShape(12.dp)
             )
 
-            if (errorMessage.isNotEmpty()) {
+            if (!errorMessage.isNullOrEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = errorMessage,
@@ -151,23 +184,31 @@ fun LoginScreen(
 
             Button(
                 onClick = {
-                    if (email.isBlank() || !email.endsWith("@tuuniversidad.edu.co")) {
-                        errorMessage = "Debe usar un correo institucional válido (@tuuniversidad.edu.co)"
+                    if (isRegisterMode) {
+                        onRegister(email, password, fullName, studentCode)
                     } else {
-                        errorMessage = ""
-                        onLoginSuccess(selectedRole, email)
+                        onLogin(email, password)
                     }
                 },
+                enabled = !loading,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text(
-                    text = if (selectedRole == UserRole.STUDENT) "Ingresar como Estudiante" else "Ingresar como Médico",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                if (loading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(
+                        text = if (isRegisterMode) "Crear Cuenta" else "Iniciar Sesión",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(16.dp))

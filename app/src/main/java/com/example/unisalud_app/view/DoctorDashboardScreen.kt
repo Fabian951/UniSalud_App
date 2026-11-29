@@ -15,17 +15,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.unisalud_app.model.IncapacidadItem
-import com.example.unisalud_app.model.UniSaludRepository
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DoctorDashboardScreen(
     doctorEmail: String,
+    incapacidades: List<IncapacidadItem> = emptyList(),
     onSelectIncapacidad: (IncapacidadItem) -> Unit,
     onLogout: () -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
-    val incapacidades = UniSaludRepository.incapacidades
 
     val filteredList = incapacidades.filter {
         it.studentName.contains(searchQuery, ignoreCase = true) ||
