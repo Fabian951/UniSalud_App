@@ -11,6 +11,7 @@ import com.example.unisalud_app.model.User
 import com.example.unisalud_app.repository.AppResult
 import com.example.unisalud_app.repository.IncapacidadFotoRepository
 import com.example.unisalud_app.repository.IncapacidadRepository
+import com.example.unisalud_app.service.MailService
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -19,7 +20,8 @@ import java.util.Locale
 
 class IncapacidadViewModel(
     private val repository: IncapacidadRepository = IncapacidadRepository(),
-    private val fotoRepository: IncapacidadFotoRepository = IncapacidadFotoRepository()
+    private val fotoRepository: IncapacidadFotoRepository = IncapacidadFotoRepository(),
+    private val mailService: MailService = MailService()
 ) : ViewModel() {
 
     var incapacidades by mutableStateOf<List<IncapacidadItem>>(emptyList())
@@ -150,6 +152,13 @@ class IncapacidadViewModel(
 
             when (val res = repository.updateStatus(id, status, observations, doctorEmail)) {
                 is AppResult.Success -> {
+                    if (status.equals("Aprobada", ignoreCase = true)) {
+                        val currentItem = incapacidades.find { it.id == id }
+                        if (currentItem != null) {
+                            val itemWithObs = currentItem.copy(observations = observations)
+                            mailService.notifyProfessorsAboutIncapacidad(itemWithObs)
+                        }
+                    }
                     loading = false
                     onSuccess?.invoke()
                 }

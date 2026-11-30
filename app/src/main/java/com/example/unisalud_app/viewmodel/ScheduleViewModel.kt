@@ -9,12 +9,12 @@ import com.example.unisalud_app.model.ScheduleItem
 import com.example.unisalud_app.repository.AppResult
 import com.example.unisalud_app.repository.ScheduleRepository
 import com.example.unisalud_app.repository.UserRepository
-import com.example.unisalud_app.service.FakeScheduleExtractor
+import com.example.unisalud_app.service.GeminiScheduleService
 import com.example.unisalud_app.service.ScheduleExtractor
 import kotlinx.coroutines.launch
 
 class ScheduleViewModel(
-    private val scheduleExtractor: ScheduleExtractor = FakeScheduleExtractor(),
+    private val scheduleExtractor: ScheduleExtractor = GeminiScheduleService(),
     private val scheduleRepo: ScheduleRepository = ScheduleRepository(),
     private val userRepo: UserRepository = UserRepository()
 ) : ViewModel() {

@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.unisalud_app.model.IncapacidadItem
 import com.example.unisalud_app.util.ImageCompressor
+import com.example.unisalud_app.util.ScheduleValidator
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -35,6 +36,20 @@ fun DoctorValidationScreen(
     var observations by remember { mutableStateOf(incapacidad.observations) }
     var zoomLevel by remember { mutableStateOf(1f) }
     val scrollState = rememberScrollState()
+
+    // Ordenamos y agrupamos las materias por día de la semana y por hora de inicio
+    val sortedSchedule = remember(incapacidad.scheduleItems) {
+        ScheduleValidator.sortScheduleItems(incapacidad.scheduleItems)
+    }
+
+    val daysOrder = listOf("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
+    val groupedSchedule = remember(sortedSchedule) {
+        daysOrder.mapNotNull { day ->
+            val itemsForDay = sortedSchedule.filter { it.dayOfWeek.equals(day, ignoreCase = true) }
+                .sortedBy { it.startTime }
+            if (itemsForDay.isNotEmpty()) day to itemsForDay else null
+        }
+    }
 
     LaunchedEffect(incapacidad.id) {
         onLoadPhoto()
@@ -218,25 +233,41 @@ fun DoctorValidationScreen(
                     if (incapacidad.scheduleItems.isEmpty()) {
                         Text("No hay clases registradas en este rango de fechas.", style = MaterialTheme.typography.bodyMedium)
                     } else {
-                        incapacidad.scheduleItems.forEach { schedule ->
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp),
-                                shape = RoundedCornerShape(8.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                            ) {
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    Text(
-                                        text = "${schedule.subjectName} (${schedule.dayOfWeek} ${schedule.startTime}-${schedule.endTime})",
-                                        fontWeight = FontWeight.Bold,
-                                        style = MaterialTheme.typography.bodyMedium
-                                    )
-                                    Text(
-                                        text = "Docente: ${schedule.professorName} (${schedule.professorEmail})",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
+                        groupedSchedule.forEach { (dayName, scheduleList) ->
+                            Text(
+                                text = dayName,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+                            )
+                            scheduleList.forEach { schedule ->
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 4.dp),
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                                ) {
+                                    Column(modifier = Modifier.padding(12.dp)) {
+                                        Text(
+                                            text = schedule.subjectName,
+                                            fontWeight = FontWeight.Bold,
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = "Horario: ${schedule.startTime} - ${schedule.endTime}" + if (schedule.room.isNotBlank()) " • ${schedule.room}" else "",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = "Docente: ${schedule.professorName} (${schedule.professorEmail})",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
                                 }
                             }
                         }

@@ -13,11 +13,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.unisalud_app.model.IncapacidadItem
 import com.example.unisalud_app.model.ScheduleItem
-import java.time.DayOfWeek
-import java.time.LocalDate
+import com.example.unisalud_app.util.ScheduleValidator
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -30,17 +30,21 @@ fun StudentDashboardScreen(
     onLogout: () -> Unit
 ) {
     // Dynamic detection of today's day in Spanish
-    val todayName = when (LocalDate.now().dayOfWeek) {
-        DayOfWeek.MONDAY -> "Lunes"
-        DayOfWeek.TUESDAY -> "Martes"
-        DayOfWeek.WEDNESDAY -> "Miércoles"
-        DayOfWeek.THURSDAY -> "Jueves"
-        DayOfWeek.FRIDAY -> "Viernes"
-        DayOfWeek.SATURDAY -> "Sábado"
-        DayOfWeek.SUNDAY -> "Domingo"
+    val todayName = when (java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK)) {
+        java.util.Calendar.MONDAY -> "Lunes"
+        java.util.Calendar.TUESDAY -> "Martes"
+        java.util.Calendar.WEDNESDAY -> "Miércoles"
+        java.util.Calendar.THURSDAY -> "Jueves"
+        java.util.Calendar.FRIDAY -> "Viernes"
+        java.util.Calendar.SATURDAY -> "Sábado"
+        else -> "Domingo"
     }
 
-    val todaysSchedule = schedule.filter { it.dayOfWeek.equals(todayName, ignoreCase = true) }
+    // Ordenar cronológicamente por hora las materias de hoy
+    val todaysSchedule = remember(schedule, todayName) {
+        val filtered = schedule.filter { it.dayOfWeek.equals(todayName, ignoreCase = true) }
+        ScheduleValidator.sortScheduleItems(filtered)
+    }
 
     Scaffold(
         topBar = {
@@ -124,31 +128,72 @@ fun StudentDashboardScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(vertical = 4.dp),
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     color = MaterialTheme.colorScheme.surface
                                 ) {
-                                    Row(
-                                        modifier = Modifier.padding(12.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(14.dp)
                                     ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = item.subjectName,
-                                                fontWeight = FontWeight.Bold,
-                                                style = MaterialTheme.typography.bodyMedium
+                                        Text(
+                                            text = item.subjectName,
+                                            fontWeight = FontWeight.Bold,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Schedule,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp),
+                                                tint = MaterialTheme.colorScheme.primary
                                             )
+                                            Spacer(modifier = Modifier.width(6.dp))
                                             Text(
-                                                text = "${item.startTime} - ${item.endTime} • ${item.room}",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                text = "${item.startTime} - ${item.endTime}",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.SemiBold
                                             )
                                         }
-                                        Text(
-                                            text = item.professorName,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
+                                        if (item.room.isNotBlank()) {
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Room,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp),
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                Spacer(modifier = Modifier.width(6.dp))
+                                                Text(
+                                                    text = item.room,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
+                                        if (item.professorName.isNotBlank()) {
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Person,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp),
+                                                    tint = MaterialTheme.colorScheme.primary
+                                                )
+                                                Spacer(modifier = Modifier.width(6.dp))
+                                                Text(
+                                                    text = item.professorName,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    fontWeight = FontWeight.Medium
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -230,23 +275,28 @@ fun IncapacidadCard(incapacidad: IncapacidadItem) {
                 Text(
                     text = "Radicado: ${incapacidad.id}",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
+                Spacer(modifier = Modifier.width(8.dp))
                 Surface(
                     shape = RoundedCornerShape(8.dp),
                     color = statusContainer
                 ) {
                     Text(
                         text = incapacidad.status,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                         color = statusColor,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -255,7 +305,7 @@ fun IncapacidadCard(incapacidad: IncapacidadItem) {
                     modifier = Modifier.size(16.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "Desde ${incapacidad.startDate} hasta ${incapacidad.endDate}",
                     style = MaterialTheme.typography.bodyMedium,
@@ -263,7 +313,7 @@ fun IncapacidadCard(incapacidad: IncapacidadItem) {
                 )
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -272,7 +322,7 @@ fun IncapacidadCard(incapacidad: IncapacidadItem) {
                     modifier = Modifier.size(16.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "Archivo: ${incapacidad.photoPlaceholder}",
                     style = MaterialTheme.typography.bodySmall,
@@ -281,7 +331,7 @@ fun IncapacidadCard(incapacidad: IncapacidadItem) {
             }
 
             if (incapacidad.observations.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
@@ -289,7 +339,7 @@ fun IncapacidadCard(incapacidad: IncapacidadItem) {
                 ) {
                     Text(
                         text = "Observación médica: ${incapacidad.observations}",
-                        modifier = Modifier.padding(8.dp),
+                        modifier = Modifier.padding(10.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
