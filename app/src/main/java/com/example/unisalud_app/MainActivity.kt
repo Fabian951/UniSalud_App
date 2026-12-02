@@ -156,7 +156,8 @@ class MainActivity : ComponentActivity() {
                                         id = screen.incapacidad.id,
                                         status = newStatus,
                                         observations = obs,
-                                        doctorEmail = doctorEmail
+                                        doctorEmail = doctorEmail,
+                                        context = this@MainActivity
                                     ) {
                                         mainViewModel.navigateBackToDoctorDashboard()
                                     }

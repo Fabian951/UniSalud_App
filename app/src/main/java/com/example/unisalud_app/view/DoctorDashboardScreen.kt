@@ -12,9 +12,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.unisalud_app.R
 import com.example.unisalud_app.model.IncapacidadItem
+import com.example.unisalud_app.util.ReportExporter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -24,6 +28,7 @@ fun DoctorDashboardScreen(
     onSelectIncapacidad: (IncapacidadItem) -> Unit,
     onLogout: () -> Unit
 ) {
+    val context = LocalContext.current
     var searchQuery by remember { mutableStateOf("") }
 
     val filteredList = incapacidades.filter {
@@ -37,13 +42,20 @@ fun DoctorDashboardScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("UniSalud • Panel Médico", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.doctor_panel_title), style = MaterialTheme.typography.titleMedium)
                         Text(doctorEmail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f))
                     }
                 },
                 actions = {
+                    IconButton(
+                        onClick = {
+                            ReportExporter.exportMonthlyDoctorReport(context, doctorEmail, incapacidades)
+                        }
+                    ) {
+                        Icon(Icons.Default.Download, contentDescription = stringResource(R.string.download_report_btn))
+                    }
                     IconButton(onClick = onLogout) {
-                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Cerrar Sesión")
+                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Logout")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -63,12 +75,12 @@ fun DoctorDashboardScreen(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                label = { Text("Buscar por estudiante, código o estado") },
+                label = { Text(stringResource(R.string.search_placeholder)) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Default.Clear, contentDescription = "Limpiar")
+                            Icon(Icons.Default.Clear, contentDescription = "Clear")
                         }
                     }
                 },
@@ -83,13 +95,21 @@ fun DoctorDashboardScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Incapacidades Registradas (${filteredList.size})",
+                    text = stringResource(R.string.registered_incapacidades, filteredList.size),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
                 )
-                Badge(containerColor = MaterialTheme.colorScheme.error) {
-                    val pendingCount = incapacidades.count { it.status == "Pendiente" }
-                    Text("$pendingCount pendientes", modifier = Modifier.padding(4.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                OutlinedButton(
+                    onClick = {
+                        ReportExporter.exportMonthlyDoctorReport(context, doctorEmail, incapacidades)
+                    },
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(Icons.Default.Assessment, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Reporte Mensual", style = MaterialTheme.typography.bodySmall)
                 }
             }
 

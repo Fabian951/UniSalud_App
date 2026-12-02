@@ -12,11 +12,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.unisalud_app.R
 import com.example.unisalud_app.model.IncapacidadItem
 import com.example.unisalud_app.model.ScheduleItem
+import com.example.unisalud_app.util.ReportExporter
 import com.example.unisalud_app.util.ScheduleValidator
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -29,6 +33,8 @@ fun StudentDashboardScreen(
     onViewFullSchedule: () -> Unit = {},
     onLogout: () -> Unit
 ) {
+    val context = LocalContext.current
+
     // Dynamic detection of today's day in Spanish
     val todayName = when (java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK)) {
         java.util.Calendar.MONDAY -> "Lunes"
@@ -51,16 +57,16 @@ fun StudentDashboardScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("UniSalud • Estudiante", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.student_dashboard_title), style = MaterialTheme.typography.titleMedium)
                         Text(studentEmail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f))
                     }
                 },
                 actions = {
                     IconButton(onClick = onViewFullSchedule) {
-                        Icon(Icons.Default.CalendarMonth, contentDescription = "Ver Horario Completo")
+                        Icon(Icons.Default.CalendarMonth, contentDescription = stringResource(R.string.view_all))
                     }
                     IconButton(onClick = onLogout) {
-                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Cerrar Sesión")
+                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Logout")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -73,7 +79,7 @@ fun StudentDashboardScreen(
             ExtendedFloatingActionButton(
                 onClick = onNavigateToUpload,
                 icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text("Subir Incapacidad") },
+                text = { Text(stringResource(R.string.upload_incapacidad_fab)) },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
             )
@@ -106,22 +112,22 @@ fun StudentDashboardScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Horario de Hoy ($todayName)",
+                                    text = stringResource(R.string.today_schedule_title, todayName),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
                             TextButton(onClick = onViewFullSchedule) {
-                                Text("Ver Todo")
+                                Text(stringResource(R.string.view_all))
                             }
                         }
 
                         Spacer(modifier = Modifier.height(8.dp))
 
                         if (schedule.isEmpty()) {
-                            Text("No has configurado tu horario de clases.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                            Text(stringResource(R.string.no_schedule_config), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                         } else if (todaysSchedule.isEmpty()) {
-                            Text("No tienes clases programadas para hoy ($todayName). ¡Disfruta tu día libre!", style = MaterialTheme.typography.bodyMedium)
+                            Text(stringResource(R.string.no_classes_today, todayName), style = MaterialTheme.typography.bodyMedium)
                         } else {
                             todaysSchedule.forEach { item ->
                                 Surface(
@@ -205,7 +211,7 @@ fun StudentDashboardScreen(
             item {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Estado de tus Incapacidades",
+                    text = stringResource(R.string.incapacidades_status_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
@@ -223,7 +229,7 @@ fun StudentDashboardScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = "No has enviado ninguna incapacidad médica aún.",
+                                text = stringResource(R.string.no_incapacidades_yet),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

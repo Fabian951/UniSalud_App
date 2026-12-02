@@ -1,3 +1,42 @@
 <resources>
     <string name="app_name">UniSalud_App</string>
+    <string name="app_subtitle">Sistema de Gestión Médica e Incapacidades</string>
+    <string name="login_title">Iniciar sesión</string>
+    <string name="register_title">Crear cuenta</string>
+    <string name="full_name_label">Nombre Completo</string>
+    <string name="student_code_label">Código Estudiantil</string>
+    <string name="email_label">Correo Institucional</string>
+    <string name="password_label">Contraseña</string>
+    <string name="create_account_btn">Crear Cuenta</string>
+    <string name="login_btn">Iniciar Sesión</string>
+    <string name="login_footer">Acceso seguro con autenticación institucional</string>
+
+    <!-- Dashboard Estudiante -->
+    <string name="student_dashboard_title">UniSalud • Estudiante</string>
+    <string name="today_schedule_title">Horario de Hoy (%1$s)</string>
+    <string name="view_all">Ver Todo</string>
+    <string name="no_schedule_config">No has configurado tu horario de clases.</string>
+    <string name="no_classes_today">No tienes clases programadas para hoy (%1$s). ¡Disfruta tu día libre!</string>
+    <string name="incapacidades_status_title">Estado de tus Incapacidades</string>
+    <string name="no_incapacidades_yet">No has enviado ninguna incapacidad médica aún.</string>
+    <string name="download_report_btn">Descargar Reporte</string>
+    <string name="upload_incapacidad_fab">Subir Incapacidad</string>
+
+    <!-- Panel Médico -->
+    <string name="doctor_panel_title">UniSalud • Panel Médico</string>
+    <string name="search_placeholder">Buscar por estudiante, código o estado</string>
+    <string name="registered_incapacidades">Incapacidades Registradas (%1$d)</string>
+    <string name="pending_count">%1$d pendientes</string>
+    <string name="doctor_validation_title">Validación de Incapacidad • %1$s</string>
+    <string name="student_data_title">Datos del Estudiante</string>
+    <string name="reposo_period">Periodo de Reposo: %1$s al %2$s</string>
+    <string name="medical_certificate_title">Certificado Médico</string>
+    <string name="approve_btn">Aprobar</string>
+    <string name="reject_btn">Rechazar</string>
+
+    <!-- Notificaciones -->
+    <string name="noti_approved_title">Incapacidad Aprobada ✅</string>
+    <string name="noti_approved_msg">Tu incapacidad #%1$s fue aprobada. Notificaciones enviadas a tus profesores.</string>
+    <string name="noti_rejected_title">Incapacidad Rechazada ❌</string>
+    <string name="noti_rejected_msg">Tu incapacidad #%1$s fue rechazada por el médico universitario.</string>
 </resources>

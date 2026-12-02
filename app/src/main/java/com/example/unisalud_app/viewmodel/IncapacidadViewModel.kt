@@ -1,5 +1,6 @@
 package com.example.unisalud_app.viewmodel
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,6 +13,7 @@ import com.example.unisalud_app.repository.AppResult
 import com.example.unisalud_app.repository.IncapacidadFotoRepository
 import com.example.unisalud_app.repository.IncapacidadRepository
 import com.example.unisalud_app.service.MailService
+import com.example.unisalud_app.util.NotificationHelper
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -144,6 +146,7 @@ class IncapacidadViewModel(
         status: String,
         observations: String,
         doctorEmail: String,
+        context: Context? = null,
         onSuccess: (() -> Unit)? = null
     ) {
         viewModelScope.launch {
@@ -159,6 +162,19 @@ class IncapacidadViewModel(
                             mailService.notifyProfessorsAboutIncapacidad(itemWithObs)
                         }
                     }
+
+                    // Enviar notificación local Android al estudiante / sistema
+                    if (context != null) {
+                        val isApproved = status.equals("Aprobada", ignoreCase = true)
+                        val title = if (isApproved) "Incapacidad Aprobada ✅" else "Incapacidad Rechazada ❌"
+                        val msg = if (isApproved) {
+                            "Tu solicitud de incapacidad #$id fue aprobada. Profesores notificados."
+                        } else {
+                            "Tu solicitud de incapacidad #$id fue rechazada por el área médica."
+                        }
+                        NotificationHelper.showIncapacidadNotification(context, title, msg)
+                    }
+
                     loading = false
                     onSuccess?.invoke()
                 }
