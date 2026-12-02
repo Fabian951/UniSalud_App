@@ -1,6 +1,8 @@
+
 package com.example.unisalud_app
 
 import android.os.Bundle
+import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -15,16 +17,23 @@ import com.example.unisalud_app.model.UserRole
 import com.example.unisalud_app.ui.theme.UniSalud_AppTheme
 import com.example.unisalud_app.view.*
 import com.example.unisalud_app.viewmodel.*
+import com.example.unisalud_app.util.LanguageManager
 
 class MainActivity : ComponentActivity() {
+
     private val mainViewModel: UniSaludViewModel by viewModels()
     private val authViewModel: AuthViewModel by viewModels()
     private val incapacidadViewModel: IncapacidadViewModel by viewModels()
     private val scheduleViewModel: ScheduleViewModel by viewModels()
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LanguageManager.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
         setContent {
             UniSalud_AppTheme {
                 LaunchedEffect(Unit) {
@@ -38,6 +47,7 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
                     when (val screen = mainViewModel.currentScreen) {
+
                         is Screen.Login -> {
                             LoginScreen(
                                 loading = authViewModel.loading,
@@ -48,12 +58,18 @@ class MainActivity : ComponentActivity() {
                                     }
                                 },
                                 onRegister = { email, password, fullName, code ->
-                                    authViewModel.register(email, password, fullName, code) { user ->
+                                    authViewModel.register(
+                                        email,
+                                        password,
+                                        fullName,
+                                        code
+                                    ) { user ->
                                         handleUserSuccess(user)
                                     }
                                 }
                             )
                         }
+
                         is Screen.StudentSetup -> {
                             StudentScheduleSetupScreen(
                                 isProcessing = scheduleViewModel.isProcessing,
@@ -67,6 +83,7 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onConfirm = {
                                     val uid = authViewModel.currentUser?.id ?: ""
+
                                     if (uid.isNotEmpty()) {
                                         scheduleViewModel.confirm(uid) {
                                             mainViewModel.confirmScheduleSetup()
@@ -77,9 +94,11 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                         }
+
                         is Screen.StudentDashboard -> {
                             StudentDashboardScreen(
-                                studentEmail = authViewModel.currentUser?.email ?: "estudiante@tuuniversidad.edu.co",
+                                studentEmail = authViewModel.currentUser?.email
+                                    ?: "estudiante@tuuniversidad.edu.co",
                                 schedule = scheduleViewModel.schedule,
                                 incapacidades = incapacidadViewModel.incapacidades,
                                 onNavigateToUpload = {
@@ -97,6 +116,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                         }
+
                         is Screen.ScheduleView -> {
                             ScheduleScreen(
                                 schedule = scheduleViewModel.schedule,
@@ -105,8 +125,8 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                         }
-                        is Screen.IncapacidadForm -> {
 
+                        is Screen.IncapacidadForm -> {
                             IncapacidadFormScreen(
                                 loading = incapacidadViewModel.loading,
                                 errorMessage = incapacidadViewModel.errorMessage,
@@ -138,9 +158,11 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                         }
+
                         is Screen.DoctorDashboard -> {
                             DoctorDashboardScreen(
-                                doctorEmail = authViewModel.currentUser?.email ?: "medico.salud@tuuniversidad.edu.co",
+                                doctorEmail = authViewModel.currentUser?.email
+                                    ?: "medico.salud@tuuniversidad.edu.co",
                                 incapacidades = incapacidadViewModel.incapacidades,
                                 onSelectIncapacidad = { inc ->
                                     mainViewModel.selectIncapacidadForDoctor(inc)
@@ -151,6 +173,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                         }
+
                         is Screen.DoctorValidation -> {
                             DoctorValidationScreen(
                                 incapacidad = screen.incapacidad,
@@ -160,7 +183,10 @@ class MainActivity : ComponentActivity() {
                                     incapacidadViewModel.loadPhoto(screen.incapacidad.id)
                                 },
                                 onStatusUpdated = { newStatus, obs ->
-                                    val doctorEmail = authViewModel.currentUser?.email ?: "medico@tuuniversidad.edu.co"
+                                    val doctorEmail =
+                                        authViewModel.currentUser?.email
+                                            ?: "medico@tuuniversidad.edu.co"
+
                                     incapacidadViewModel.updateStatus(
                                         id = screen.incapacidad.id,
                                         status = newStatus,
@@ -188,6 +214,7 @@ class MainActivity : ComponentActivity() {
         } else {
             incapacidadViewModel.observeForStudent(user.id, this@MainActivity)
             scheduleViewModel.load(user.id)
+
             if (user.hasSchedule) {
                 mainViewModel.confirmScheduleSetup()
             } else {

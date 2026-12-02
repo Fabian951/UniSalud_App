@@ -13,7 +13,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,8 +25,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.unisalud_app.R
 import com.example.unisalud_app.util.ImageCompressor
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -52,6 +57,7 @@ fun IncapacidadFormScreen(
 
     var startDate by remember { mutableStateOf(todayFormatted) }
     var endDate by remember { mutableStateOf(todayFormatted) }
+
     var diagnosisReason by remember {
         mutableStateOf("Incapacidad médica institucional.")
     }
@@ -103,7 +109,7 @@ fun IncapacidadFormScreen(
                     val minimumDateMillis =
                         todayUtcMillis - (5L * 24 * 60 * 60 * 1000)
 
-// Permite desde cinco días atrás y también fechas futuras
+                    // Permite desde cinco días atrás y también fechas futuras.
                     return utcTimeMillis >= minimumDateMillis
                 }
             }
@@ -112,26 +118,30 @@ fun IncapacidadFormScreen(
         DatePickerDialog(
             onDismissRequest = { showStartDatePicker = false },
             confirmButton = {
-                TextButton(onClick = {
-                    val selectedMillis = startDatePickerState.selectedDateMillis
+                TextButton(
+                    onClick = {
+                        val selectedMillis = startDatePickerState.selectedDateMillis
 
-                    if (selectedMillis != null) {
-                        val formatted = utcDateFormatter.format(Date(selectedMillis))
-                        startDate = formatted
+                        if (selectedMillis != null) {
+                            val formatted =
+                                utcDateFormatter.format(Date(selectedMillis))
 
-                        if (endDate < startDate) {
-                            endDate = startDate
+                            startDate = formatted
+
+                            if (endDate < startDate) {
+                                endDate = startDate
+                            }
                         }
-                    }
 
-                    showStartDatePicker = false
-                }) {
-                    Text("Aceptar")
+                        showStartDatePicker = false
+                    }
+                ) {
+                    Text(stringResource(R.string.accept))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showStartDatePicker = false }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.cancel))
                 }
             }
         ) {
@@ -153,7 +163,7 @@ fun IncapacidadFormScreen(
             initialSelectedDateMillis = startCalMillis,
             selectableDates = object : SelectableDates {
                 override fun isSelectableDate(utcTimeMillis: Long): Boolean {
-// La fecha final debe ser igual o posterior a la fecha inicial
+                    // La fecha final debe ser igual o posterior a la inicial.
                     return utcTimeMillis >= startCalMillis
                 }
             }
@@ -162,21 +172,23 @@ fun IncapacidadFormScreen(
         DatePickerDialog(
             onDismissRequest = { showEndDatePicker = false },
             confirmButton = {
-                TextButton(onClick = {
-                    val selectedMillis = endDatePickerState.selectedDateMillis
+                TextButton(
+                    onClick = {
+                        val selectedMillis = endDatePickerState.selectedDateMillis
 
-                    if (selectedMillis != null) {
-                        endDate = utcDateFormatter.format(Date(selectedMillis))
+                        if (selectedMillis != null) {
+                            endDate = utcDateFormatter.format(Date(selectedMillis))
+                        }
+
+                        showEndDatePicker = false
                     }
-
-                    showEndDatePicker = false
-                }) {
-                    Text("Aceptar")
+                ) {
+                    Text(stringResource(R.string.accept))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showEndDatePicker = false }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.cancel))
                 }
             }
         ) {
@@ -187,12 +199,14 @@ fun IncapacidadFormScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Subir Nueva Incapacidad") },
+                title = {
+                    Text(stringResource(R.string.upload_screen_title))
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Volver"
+                            contentDescription = stringResource(R.string.back)
                         )
                     }
                 },
@@ -230,7 +244,7 @@ fun IncapacidadFormScreen(
                             )
                         } else {
                             Text(
-                                "Enviar Incapacidad",
+                                stringResource(R.string.send_incapacity),
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -248,13 +262,13 @@ fun IncapacidadFormScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
-                text = "Información del Reposo Médico",
+                text = stringResource(R.string.rest_information_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
 
             Text(
-                text = "Selecciona las fechas de tu reposo (a partir de hoy) y adjunta la foto del certificado.",
+                text = stringResource(R.string.rest_information_description),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -279,7 +293,9 @@ fun IncapacidadFormScreen(
                     onValueChange = {},
                     readOnly = true,
                     enabled = false,
-                    label = { Text("Fecha de Inicio (Toca para seleccionar)") },
+                    label = {
+                        Text(stringResource(R.string.start_date_label))
+                    },
                     leadingIcon = {
                         Icon(
                             Icons.Default.DateRange,
@@ -290,7 +306,7 @@ fun IncapacidadFormScreen(
                     trailingIcon = {
                         Icon(
                             Icons.Default.CalendarMonth,
-                            contentDescription = "Abrir calendario"
+                            contentDescription = stringResource(R.string.open_calendar)
                         )
                     },
                     colors = OutlinedTextFieldDefaults.colors(
@@ -315,7 +331,9 @@ fun IncapacidadFormScreen(
                     onValueChange = {},
                     readOnly = true,
                     enabled = false,
-                    label = { Text("Fecha de Finalización (Toca para seleccionar)") },
+                    label = {
+                        Text(stringResource(R.string.end_date_label))
+                    },
                     leadingIcon = {
                         Icon(
                             Icons.Default.DateRange,
@@ -326,7 +344,7 @@ fun IncapacidadFormScreen(
                     trailingIcon = {
                         Icon(
                             Icons.Default.CalendarMonth,
-                            contentDescription = "Abrir calendario"
+                            contentDescription = stringResource(R.string.open_calendar)
                         )
                     },
                     colors = OutlinedTextFieldDefaults.colors(
@@ -344,9 +362,14 @@ fun IncapacidadFormScreen(
             OutlinedTextField(
                 value = diagnosisReason,
                 onValueChange = { diagnosisReason = it },
-                label = { Text("Motivo / Diagnóstico (Opcional)") },
+                label = {
+                    Text(stringResource(R.string.diagnosis_label))
+                },
                 leadingIcon = {
-                    Icon(Icons.Default.MedicalServices, contentDescription = null)
+                    Icon(
+                        Icons.Default.MedicalServices,
+                        contentDescription = null
+                    )
                 },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
@@ -356,7 +379,7 @@ fun IncapacidadFormScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Foto de Certificado de Incapacidad",
+                text = stringResource(R.string.certificate_photo_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -383,7 +406,7 @@ fun IncapacidadFormScreen(
                     if (previewBitmap != null) {
                         Image(
                             bitmap = previewBitmap!!.asImageBitmap(),
-                            contentDescription = "Vista previa del certificado",
+                            contentDescription = stringResource(R.string.certificate_preview),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(200.dp)
@@ -394,7 +417,7 @@ fun IncapacidadFormScreen(
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Text(
-                            text = "Foto adjuntada (Toca para cambiar)",
+                            text = stringResource(R.string.photo_attached_change),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -409,7 +432,7 @@ fun IncapacidadFormScreen(
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Text(
-                            text = "Tocar para seleccionar foto del certificado",
+                            text = stringResource(R.string.select_certificate_photo),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )

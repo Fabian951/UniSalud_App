@@ -1,3 +1,4 @@
+
 package com.example.unisalud_app.view
 
 import android.os.Build
@@ -25,7 +26,7 @@ import com.example.unisalud_app.model.IncapacidadItem
 import com.example.unisalud_app.model.ScheduleItem
 import com.example.unisalud_app.util.NotificationHelper
 import com.example.unisalud_app.util.ScheduleValidator
-
+import com.example.unisalud_app.util.LanguageManager
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,7 +43,9 @@ fun StudentDashboardScreen(
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var expandedFilter by remember { mutableStateOf(false) }
-    var selectedFilter by remember { mutableStateOf("Todas") }
+
+    // Identificadores internos: no cambian al cambiar el idioma.
+    var selectedFilter by remember { mutableStateOf("ALL") }
 
     val notificationPermissionLauncher =
         rememberLauncherForActivityResult(
@@ -91,18 +94,18 @@ fun StudentDashboardScreen(
 
     val filteredIncapacidades = remember(incapacidades, selectedFilter) {
         when (selectedFilter) {
-            "Aprobadas" -> incapacidades.filter {
+            "APPROVED" -> incapacidades.filter {
                 it.status.trim().equals("Aprobada", ignoreCase = true) ||
                         it.status.trim().equals("Approved", ignoreCase = true)
             }
 
-            "Rechazadas" -> incapacidades.filter {
+            "REJECTED" -> incapacidades.filter {
                 it.status.trim().equals("Rechazada", ignoreCase = true) ||
                         it.status.trim().equals("Rejected", ignoreCase = true) ||
                         it.status.trim().equals("Denegada", ignoreCase = true)
             }
 
-            "Pendientes" -> incapacidades.filter {
+            "PENDING" -> incapacidades.filter {
                 it.status.trim().equals("Pendiente", ignoreCase = true) ||
                         it.status.trim().equals("Pending", ignoreCase = true)
             }
@@ -112,9 +115,9 @@ fun StudentDashboardScreen(
     }
 
     val screenTitle = when (selectedTab) {
-        0 -> "Mi horario"
-        1 -> "Mis incapacidades"
-        else -> "Ajustes"
+        0 -> stringResource(R.string.screen_my_schedule)
+        1 -> stringResource(R.string.screen_my_incapacidades)
+        else -> stringResource(R.string.settings_title)
     }
 
     Scaffold(
@@ -145,21 +148,21 @@ fun StudentDashboardScreen(
 
                             NotificationHelper.showIncapacidadNotification(
                                 context,
-                                "UniSalud • Notificación de Prueba",
-                                "¡El sistema de alertas de UniSalud está funcionando!"
+                                context.getString(R.string.test_notification_title),
+                                context.getString(R.string.test_notification_message)
                             )
                         }
                     ) {
                         Icon(
                             Icons.Default.NotificationsActive,
-                            contentDescription = "Probar notificación"
+                            contentDescription = stringResource(R.string.test_notification)
                         )
                     }
 
                     IconButton(onClick = onLogout) {
                         Icon(
                             Icons.AutoMirrored.Filled.Logout,
-                            contentDescription = "Cerrar sesión"
+                            contentDescription = stringResource(R.string.logout)
                         )
                     }
                 },
@@ -180,7 +183,9 @@ fun StudentDashboardScreen(
                             contentDescription = null
                         )
                     },
-                    label = { Text("Horario") }
+                    label = {
+                        Text(stringResource(R.string.tab_schedule))
+                    }
                 )
 
                 NavigationBarItem(
@@ -192,7 +197,9 @@ fun StudentDashboardScreen(
                             contentDescription = null
                         )
                     },
-                    label = { Text("Incapacidades") }
+                    label = {
+                        Text(stringResource(R.string.tab_incapacidades))
+                    }
                 )
 
                 NavigationBarItem(
@@ -204,7 +211,9 @@ fun StudentDashboardScreen(
                             contentDescription = null
                         )
                     },
-                    label = { Text("Ajustes") }
+                    label = {
+                        Text(stringResource(R.string.settings_title))
+                    }
                 )
             }
         },
@@ -383,7 +392,7 @@ fun StudentDashboardScreen(
                                         contentDescription = null
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Ver horario completo")
+                                    Text(stringResource(R.string.view_full_schedule))
                                 }
                             }
                         }
@@ -415,11 +424,20 @@ fun StudentDashboardScreen(
                                 expandedFilter = !expandedFilter
                             }
                         ) {
+                            val selectedFilterLabel = when (selectedFilter) {
+                                "APPROVED" -> stringResource(R.string.filter_approved)
+                                "REJECTED" -> stringResource(R.string.filter_rejected)
+                                "PENDING" -> stringResource(R.string.filter_pending)
+                                else -> stringResource(R.string.filter_all)
+                            }
+
                             OutlinedTextField(
-                                value = selectedFilter,
+                                value = selectedFilterLabel,
                                 onValueChange = {},
                                 readOnly = true,
-                                label = { Text("Filtrar por estado") },
+                                label = {
+                                    Text(stringResource(R.string.filter_by_status))
+                                },
                                 trailingIcon = {
                                     ExposedDropdownMenuDefaults.TrailingIcon(
                                         expanded = expandedFilter
@@ -437,13 +455,15 @@ fun StudentDashboardScreen(
                                 }
                             ) {
                                 listOf(
-                                    "Todas",
-                                    "Aprobadas",
-                                    "Rechazadas",
-                                    "Pendientes"
-                                ).forEach { option ->
+                                    "ALL" to R.string.filter_all,
+                                    "APPROVED" to R.string.filter_approved,
+                                    "REJECTED" to R.string.filter_rejected,
+                                    "PENDING" to R.string.filter_pending
+                                ).forEach { (option, labelRes) ->
                                     DropdownMenuItem(
-                                        text = { Text(option) },
+                                        text = {
+                                            Text(stringResource(labelRes))
+                                        },
                                         onClick = {
                                             selectedFilter = option
                                             expandedFilter = false
@@ -481,7 +501,7 @@ fun StudentDashboardScreen(
                                         if (incapacidades.isEmpty()) {
                                             stringResource(R.string.no_incapacidades_yet)
                                         } else {
-                                            "No hay incapacidades con este estado."
+                                            stringResource(R.string.no_incapacidades_for_status)
                                         },
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -505,33 +525,61 @@ fun StudentDashboardScreen(
 
             // VISTA 3: AJUSTES
             2 -> {
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding),
-                    contentAlignment = Alignment.Center
+                        .padding(innerPadding)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally
+                    Text(
+                        text = stringResource(R.string.settings_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Icon(
-                            Icons.Default.Settings,
-                            contentDescription = null,
-                            modifier = Modifier.size(56.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.language_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
 
-                        Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = stringResource(R.string.language_description),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
 
-                        Text(
-                            "Ajustes",
-                            style = MaterialTheme.typography.titleLarge
-                        )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(
+                                    selected = LanguageManager.getSelectedLanguage(context) == "es",
+                                    onClick = {
+                                        LanguageManager.changeLanguage(context, "es")
+                                    }
+                                )
+                                Text(stringResource(R.string.language_spanish))
+                            }
 
-                        Text(
-                            "Próximamente",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(
+                                    selected = LanguageManager.getSelectedLanguage(context) == "en",
+                                    onClick = {
+                                        LanguageManager.changeLanguage(context, "en")
+                                    }
+                                )
+                                Text(stringResource(R.string.language_english))
+                            }
+                        }
                     }
                 }
             }
@@ -546,23 +594,26 @@ fun IncapacidadCard(
 ) {
     var showDeleteDialog by remember { mutableStateOf(false) }
 
-    val isPending = incapacidad.status.trim()
-        .equals("Pendiente", ignoreCase = true)
+    val isPending = incapacidad.status.trim().let {
+        it.equals("Pendiente", ignoreCase = true) ||
+                it.equals("Pending", ignoreCase = true)
+    }
+
     val translatedStatus = when (incapacidad.status.trim().lowercase()) {
         "aprobada", "approved" -> stringResource(R.string.status_approved)
-        "rechazada", "rejected" -> stringResource(R.string.status_rejected)
+        "rechazada", "rejected", "denegada" -> stringResource(R.string.status_rejected)
         else -> stringResource(R.string.status_pending)
     }
 
     val statusColor = when (incapacidad.status.trim().lowercase()) {
         "aprobada", "approved" -> Color(0xFF2E7D32)
-        "rechazada", "rejected" -> Color(0xFFC62828)
+        "rechazada", "rejected", "denegada" -> Color(0xFFC62828)
         else -> Color(0xFFEF6C00)
     }
 
     val statusContainer = when (incapacidad.status.trim().lowercase()) {
         "aprobada", "approved" -> Color(0xFFE8F5E9)
-        "rechazada", "rejected" -> Color(0xFFFFEBEE)
+        "rechazada", "rejected", "denegada" -> Color(0xFFFFEBEE)
         else -> Color(0xFFFFF3E0)
     }
 
@@ -616,7 +667,11 @@ fun IncapacidadCard(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = stringResource(R.string.date_range_label, incapacidad.startDate, incapacidad.endDate),
+                    text = stringResource(
+                        R.string.date_range_label,
+                        incapacidad.startDate,
+                        incapacidad.endDate
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -633,7 +688,10 @@ fun IncapacidadCard(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = stringResource(R.string.file_label, incapacidad.photoPlaceholder),
+                    text = stringResource(
+                        R.string.file_label,
+                        incapacidad.photoPlaceholder
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -647,13 +705,17 @@ fun IncapacidadCard(
                     shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(
-                        text = stringResource(R.string.medical_observation_label, incapacidad.observations),
+                        text = stringResource(
+                            R.string.medical_observation_label,
+                            incapacidad.observations
+                        ),
                         modifier = Modifier.padding(10.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
+
             if (isPending) {
                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -671,7 +733,7 @@ fun IncapacidadCard(
 
                     Spacer(modifier = Modifier.width(8.dp))
 
-                    Text("Eliminar solicitud")
+                    Text(stringResource(R.string.delete_request))
                 }
             }
 
@@ -681,12 +743,10 @@ fun IncapacidadCard(
                         showDeleteDialog = false
                     },
                     title = {
-                        Text("Eliminar solicitud")
+                        Text(stringResource(R.string.delete_request))
                     },
                     text = {
-                        Text(
-                            "¿Estás seguro de que deseas eliminar esta solicitud de incapacidad? Esta acción no se puede deshacer."
-                        )
+                        Text(stringResource(R.string.delete_request_confirmation))
                     },
                     confirmButton = {
                         TextButton(
@@ -698,7 +758,7 @@ fun IncapacidadCard(
                                 contentColor = MaterialTheme.colorScheme.error
                             )
                         ) {
-                            Text("Sí, eliminar")
+                            Text(stringResource(R.string.confirm_delete))
                         }
                     },
                     dismissButton = {
@@ -707,7 +767,7 @@ fun IncapacidadCard(
                                 showDeleteDialog = false
                             }
                         ) {
-                            Text("Cancelar")
+                            Text(stringResource(R.string.cancel))
                         }
                     }
                 )

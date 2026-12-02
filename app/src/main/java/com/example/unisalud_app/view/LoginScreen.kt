@@ -64,7 +64,7 @@ fun LoginScreen(
             ) {
                 Icon(
                     imageVector = Icons.Default.LocalHospital,
-                    contentDescription = "UniSalud Logo",
+                    contentDescription = stringResource(R.string.app_logo_description),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(56.dp)
                 )
