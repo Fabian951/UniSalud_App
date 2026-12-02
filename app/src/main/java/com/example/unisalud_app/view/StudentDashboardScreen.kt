@@ -26,6 +26,7 @@ import com.example.unisalud_app.model.ScheduleItem
 import com.example.unisalud_app.util.NotificationHelper
 import com.example.unisalud_app.util.ScheduleValidator
 
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudentDashboardScreen(
@@ -39,19 +40,26 @@ fun StudentDashboardScreen(
 ) {
     val context = LocalContext.current
 
-    // Launcher para solicitar permiso de notificaciones en Android 13+ (API 33+)
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { _ -> }
+    var selectedTab by remember { mutableIntStateOf(0) }
+    var expandedFilter by remember { mutableStateOf(false) }
+    var selectedFilter by remember { mutableStateOf("Todas") }
+
+    val notificationPermissionLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.RequestPermission()
+        ) { }
 
     LaunchedEffect(Unit) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            notificationPermissionLauncher.launch(
+                android.Manifest.permission.POST_NOTIFICATIONS
+            )
         }
     }
 
-    // Detección dinámica del día traducida según el recurso del idioma activo
-    val dayOfWeekNum = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK)
+    val dayOfWeekNum = java.util.Calendar.getInstance()
+        .get(java.util.Calendar.DAY_OF_WEEK)
+
     val todayName = when (dayOfWeekNum) {
         java.util.Calendar.MONDAY -> stringResource(R.string.day_monday)
         java.util.Calendar.TUESDAY -> stringResource(R.string.day_tuesday)
@@ -62,7 +70,6 @@ fun StudentDashboardScreen(
         else -> stringResource(R.string.day_sunday)
     }
 
-    // Filtro para buscar coincidencia en español o en el horario extraído
     val spanishDayName = when (dayOfWeekNum) {
         java.util.Calendar.MONDAY -> "Lunes"
         java.util.Calendar.TUESDAY -> "Martes"
@@ -73,9 +80,41 @@ fun StudentDashboardScreen(
         else -> "Domingo"
     }
 
-    val todaysSchedule = remember(schedule, spanishDayName) {
-        val filtered = schedule.filter { it.dayOfWeek.equals(spanishDayName, ignoreCase = true) || it.dayOfWeek.equals(todayName, ignoreCase = true) }
-        ScheduleValidator.sortScheduleItems(filtered)
+    val todaysSchedule = remember(schedule, spanishDayName, todayName) {
+        ScheduleValidator.sortScheduleItems(
+            schedule.filter {
+                it.dayOfWeek.equals(spanishDayName, ignoreCase = true) ||
+                        it.dayOfWeek.equals(todayName, ignoreCase = true)
+            }
+        )
+    }
+
+    val filteredIncapacidades = remember(incapacidades, selectedFilter) {
+        when (selectedFilter) {
+            "Aprobadas" -> incapacidades.filter {
+                it.status.trim().equals("Aprobada", ignoreCase = true) ||
+                        it.status.trim().equals("Approved", ignoreCase = true)
+            }
+
+            "Rechazadas" -> incapacidades.filter {
+                it.status.trim().equals("Rechazada", ignoreCase = true) ||
+                        it.status.trim().equals("Rejected", ignoreCase = true) ||
+                        it.status.trim().equals("Denegada", ignoreCase = true)
+            }
+
+            "Pendientes" -> incapacidades.filter {
+                it.status.trim().equals("Pendiente", ignoreCase = true) ||
+                        it.status.trim().equals("Pending", ignoreCase = true)
+            }
+
+            else -> incapacidades
+        }
+    }
+
+    val screenTitle = when (selectedTab) {
+        0 -> "Mi horario"
+        1 -> "Mis incapacidades"
+        else -> "Ajustes"
     }
 
     Scaffold(
@@ -83,30 +122,45 @@ fun StudentDashboardScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text(stringResource(R.string.student_dashboard_title), style = MaterialTheme.typography.titleMedium)
-                        Text(studentEmail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f))
+                        Text(
+                            text = screenTitle,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = studentEmail,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                .copy(alpha = 0.8f)
+                        )
                     }
                 },
                 actions = {
                     IconButton(
                         onClick = {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                                notificationPermissionLauncher.launch(
+                                    android.Manifest.permission.POST_NOTIFICATIONS
+                                )
                             }
+
                             NotificationHelper.showIncapacidadNotification(
                                 context,
-                                "UniSalud • Notificación de Prueba 🔔",
-                                "¡El sistema de alertas emergentes de UniSalud está activo y funcionando!"
+                                "UniSalud • Notificación de Prueba",
+                                "¡El sistema de alertas de UniSalud está funcionando!"
                             )
                         }
                     ) {
-                        Icon(Icons.Default.NotificationsActive, contentDescription = "Probar Notificación")
+                        Icon(
+                            Icons.Default.NotificationsActive,
+                            contentDescription = "Probar notificación"
+                        )
                     }
-                    IconButton(onClick = onViewFullSchedule) {
-                        Icon(Icons.Default.CalendarMonth, contentDescription = stringResource(R.string.view_all))
-                    }
+
                     IconButton(onClick = onLogout) {
-                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Logout")
+                        Icon(
+                            Icons.AutoMirrored.Filled.Logout,
+                            contentDescription = "Cerrar sesión"
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -115,132 +169,221 @@ fun StudentDashboardScreen(
                 )
             )
         },
+        bottomBar = {
+            NavigationBar {
+                NavigationBarItem(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    icon = {
+                        Icon(
+                            Icons.Default.CalendarMonth,
+                            contentDescription = null
+                        )
+                    },
+                    label = { Text("Horario") }
+                )
+
+                NavigationBarItem(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    icon = {
+                        Icon(
+                            Icons.Default.Description,
+                            contentDescription = null
+                        )
+                    },
+                    label = { Text("Incapacidades") }
+                )
+
+                NavigationBarItem(
+                    selected = selectedTab == 2,
+                    onClick = { selectedTab = 2 },
+                    icon = {
+                        Icon(
+                            Icons.Default.Settings,
+                            contentDescription = null
+                        )
+                    },
+                    label = { Text("Ajustes") }
+                )
+            }
+        },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onNavigateToUpload,
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text(stringResource(R.string.upload_incapacidad_fab)) },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            )
+            if (selectedTab == 1) {
+                ExtendedFloatingActionButton(
+                    onClick = onNavigateToUpload,
+                    icon = {
+                        Icon(Icons.Default.Add, contentDescription = null)
+                    },
+                    text = {
+                        Text(stringResource(R.string.upload_incapacidad_fab))
+                    },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
+            }
         }
     ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+
+        when (selectedTab) {
+
+            // VISTA 1: HORARIO
+            0 -> {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
+                    item {
+                        Card(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant
+                            )
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Default.Today,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(R.string.today_schedule_title, todayName),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                            TextButton(onClick = onViewFullSchedule) {
-                                Text(stringResource(R.string.view_all))
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        if (schedule.isEmpty()) {
-                            Text(stringResource(R.string.no_schedule_config), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-                        } else if (todaysSchedule.isEmpty()) {
-                            Text(stringResource(R.string.no_classes_today, todayName), style = MaterialTheme.typography.bodyMedium)
-                        } else {
-                            todaysSchedule.forEach { item ->
-                                Surface(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 4.dp),
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.surface
+                            Column(
+                                modifier = Modifier.padding(16.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(14.dp)
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(
-                                            text = item.subjectName,
-                                            fontWeight = FontWeight.Bold,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            modifier = Modifier.fillMaxWidth()
+                                        Icon(
+                                            Icons.Default.Today,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary
                                         )
-                                        Spacer(modifier = Modifier.height(6.dp))
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically
+
+                                        Spacer(modifier = Modifier.width(8.dp))
+
+                                        Text(
+                                            text = stringResource(
+                                                R.string.today_schedule_title,
+                                                todayName
+                                            ),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                if (schedule.isEmpty()) {
+                                    Text(
+                                        stringResource(R.string.no_schedule_config),
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                } else if (todaysSchedule.isEmpty()) {
+                                    Text(
+                                        stringResource(
+                                            R.string.no_classes_today,
+                                            todayName
+                                        )
+                                    )
+                                } else {
+                                    todaysSchedule.forEach { item ->
+                                        Surface(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 4.dp),
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = MaterialTheme.colorScheme.surface
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Schedule,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(16.dp),
-                                                tint = MaterialTheme.colorScheme.primary
-                                            )
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text(
-                                                text = "${item.startTime} - ${item.endTime}",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = FontWeight.SemiBold
-                                            )
-                                        }
-                                        if (item.room.isNotBlank()) {
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Room,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(16.dp),
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                                Spacer(modifier = Modifier.width(6.dp))
+                                            Column(
+                                                modifier = Modifier.padding(14.dp)
+                                            ) {
                                                 Text(
-                                                    text = item.room,
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    text = item.subjectName,
+                                                    fontWeight = FontWeight.Bold,
+                                                    style = MaterialTheme.typography.titleMedium
                                                 )
-                                            }
-                                        }
-                                        if (item.professorName.isNotBlank()) {
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Person,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(16.dp),
-                                                    tint = MaterialTheme.colorScheme.primary
-                                                )
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Text(
-                                                    text = item.professorName,
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.primary,
-                                                    fontWeight = FontWeight.Medium
-                                                )
+
+                                                Spacer(modifier = Modifier.height(6.dp))
+
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Icon(
+                                                        Icons.Default.Schedule,
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(16.dp),
+                                                        tint = MaterialTheme.colorScheme.primary
+                                                    )
+
+                                                    Spacer(modifier = Modifier.width(6.dp))
+
+                                                    Text(
+                                                        "${item.startTime} - ${item.endTime}",
+                                                        fontWeight = FontWeight.SemiBold
+                                                    )
+                                                }
+
+                                                if (item.room.isNotBlank()) {
+                                                    Spacer(modifier = Modifier.height(4.dp))
+
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Icon(
+                                                            Icons.Default.Room,
+                                                            contentDescription = null,
+                                                            modifier = Modifier.size(16.dp)
+                                                        )
+
+                                                        Spacer(modifier = Modifier.width(6.dp))
+
+                                                        Text(
+                                                            item.room,
+                                                            style = MaterialTheme.typography.bodySmall
+                                                        )
+                                                    }
+                                                }
+
+                                                if (item.professorName.isNotBlank()) {
+                                                    Spacer(modifier = Modifier.height(4.dp))
+
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Icon(
+                                                            Icons.Default.Person,
+                                                            contentDescription = null,
+                                                            modifier = Modifier.size(16.dp)
+                                                        )
+
+                                                        Spacer(modifier = Modifier.width(6.dp))
+
+                                                        Text(
+                                                            item.professorName,
+                                                            style = MaterialTheme.typography.bodySmall
+                                                        )
+                                                    }
+                                                }
                                             }
                                         }
                                     }
+                                }
+
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                Button(
+                                    onClick = onViewFullSchedule,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(
+                                        Icons.Default.CalendarMonth,
+                                        contentDescription = null
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Ver horario completo")
                                 }
                             }
                         }
@@ -248,69 +391,149 @@ fun StudentDashboardScreen(
                 }
             }
 
-            item {
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+            // VISTA 2: INCAPACIDADES
+            1 -> {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        text = stringResource(R.string.incapacidades_status_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedButton(
-                        onClick = {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                            }
-                            NotificationHelper.showIncapacidadNotification(
-                                context,
-                                "UniSalud • Alerta Emergente 🔔",
-                                "¡Prueba de notificación del sistema UniSalud completada!"
-                            )
-                        },
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Icon(Icons.Default.NotificationsActive, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Probar Noti", style = MaterialTheme.typography.bodySmall)
+                    item {
+                        Text(
+                            text = stringResource(R.string.incapacidades_status_title),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
-                }
-            }
 
-            if (incapacidades.isEmpty()) {
-                item {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                    item {
+                        ExposedDropdownMenuBox(
+                            expanded = expandedFilter,
+                            onExpandedChange = {
+                                expandedFilter = !expandedFilter
+                            }
                         ) {
-                            Text(
-                                text = stringResource(R.string.no_incapacidades_yet),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            OutlinedTextField(
+                                value = selectedFilter,
+                                onValueChange = {},
+                                readOnly = true,
+                                label = { Text("Filtrar por estado") },
+                                trailingIcon = {
+                                    ExposedDropdownMenuDefaults.TrailingIcon(
+                                        expanded = expandedFilter
+                                    )
+                                },
+                                modifier = Modifier
+                                    .menuAnchor()
+                                    .fillMaxWidth()
+                            )
+
+                            ExposedDropdownMenu(
+                                expanded = expandedFilter,
+                                onDismissRequest = {
+                                    expandedFilter = false
+                                }
+                            ) {
+                                listOf(
+                                    "Todas",
+                                    "Aprobadas",
+                                    "Rechazadas",
+                                    "Pendientes"
+                                ).forEach { option ->
+                                    DropdownMenuItem(
+                                        text = { Text(option) },
+                                        onClick = {
+                                            selectedFilter = option
+                                            expandedFilter = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (filteredIncapacidades.isEmpty()) {
+                        item {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                                )
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(24.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Icon(
+                                        Icons.Default.Description,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(40.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+
+                                    Spacer(modifier = Modifier.height(8.dp))
+
+                                    Text(
+                                        if (incapacidades.isEmpty()) {
+                                            stringResource(R.string.no_incapacidades_yet)
+                                        } else {
+                                            "No hay incapacidades con este estado."
+                                        },
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        items(filteredIncapacidades) { inc ->
+                            IncapacidadCard(
+                                incapacidad = inc,
+                                onDeletePending = onDeletePending
                             )
                         }
                     }
-                }
-            } else {
-                items(incapacidades) { inc ->
-                    IncapacidadCard(
-                        incapacidad = inc,
-                        onDeletePending = onDeletePending
-                    )
+
+                    item {
+                        Spacer(modifier = Modifier.height(80.dp))
+                    }
                 }
             }
 
-            item {
-                Spacer(modifier = Modifier.height(64.dp))
+            // VISTA 3: AJUSTES
+            2 -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            Icons.Default.Settings,
+                            contentDescription = null,
+                            modifier = Modifier.size(56.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Text(
+                            "Ajustes",
+                            style = MaterialTheme.typography.titleLarge
+                        )
+
+                        Text(
+                            "Próximamente",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
         }
     }
