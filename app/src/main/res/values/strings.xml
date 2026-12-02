@@ -12,6 +12,7 @@
     <string name="login_btn">Iniciar Sesión</string>
     <string name="login_footer">Acceso seguro con autenticación institucional</string>
     <string name="app_logo_description">Logo de UniSalud</string>
+
     <!-- Dashboard Estudiante -->
     <string name="student_dashboard_title">UniSalud • Estudiante</string>
     <string name="today_schedule_title">Horario de Hoy (%1$s)</string>
@@ -44,7 +45,7 @@
     <string name="status_rejected">Rechazada</string>
     <string name="status_pending">Pendiente</string>
 
-    <!-- Días de la semana -->
+    <!-- Días -->
     <string name="day_monday">Lunes</string>
     <string name="day_tuesday">Martes</string>
     <string name="day_wednesday">Miércoles</string>
@@ -53,7 +54,7 @@
     <string name="day_saturday">Sábado</string>
     <string name="day_sunday">Domingo</string>
 
-    <!-- Pantalla de horario completo -->
+    <!-- Horario -->
     <string name="schedule_title">Mi Horario de Clases</string>
     <string name="schedule_back">Volver</string>
     <string name="schedule_empty">Aún no has configurado tu horario de clases.</string>
@@ -71,14 +72,14 @@
     <string name="language_english">Inglés</string>
     <string name="language_description">Selecciona el idioma de la aplicación</string>
 
-    <!-- Student dashboard navigation -->
+    <!-- Navegación estudiante -->
     <string name="tab_schedule">Horario</string>
     <string name="tab_incapacidades">Incapacidades</string>
     <string name="screen_my_schedule">Mi horario</string>
     <string name="screen_my_incapacidades">Mis incapacidades</string>
     <string name="view_full_schedule">Ver horario completo</string>
 
-    <!-- Filters -->
+    <!-- Filtros -->
     <string name="filter_by_status">Filtrar por estado</string>
     <string name="filter_all">Todas</string>
     <string name="filter_approved">Aprobadas</string>
@@ -86,18 +87,18 @@
     <string name="filter_pending">Pendientes</string>
     <string name="no_incapacidades_for_status">No hay incapacidades con este estado.</string>
 
-    <!-- Notifications and session -->
+    <!-- Notificaciones y sesión -->
     <string name="test_notification">Probar notificación</string>
     <string name="logout">Cerrar sesión</string>
     <string name="test_notification_title">UniSalud • Notificación de Prueba</string>
     <string name="test_notification_message">¡El sistema de alertas de UniSalud está funcionando!</string>
 
-    <!-- Delete request -->
+    <!-- Eliminar solicitud -->
     <string name="delete_request">Eliminar solicitud</string>
     <string name="delete_request_confirmation">¿Estás seguro de que deseas eliminar esta solicitud de incapacidad? Esta acción no se puede deshacer.</string>
     <string name="confirm_delete">Sí, eliminar</string>
 
-
+    <!-- Subir incapacidad -->
     <string name="upload_screen_title">Subir Nueva Incapacidad</string>
     <string name="back">Volver</string>
     <string name="accept">Aceptar</string>
@@ -114,6 +115,7 @@
     <string name="select_certificate_photo">Tocar para seleccionar foto del certificado</string>
     <string name="rest_information_description">Selecciona las fechas de tu reposo (se permiten hasta cinco días anteriores y fechas futuras) y adjunta la foto del certificado médico.</string>
 
+    <!-- Preferencias -->
     <string name="notifications_title">Notificaciones</string>
     <string name="notifications_description">Activar o desactivar las notificaciones de la aplicación</string>
     <string name="dark_mode_title">Modo oscuro</string>
@@ -121,4 +123,18 @@
     <string name="light_mode_label">Modo claro</string>
     <string name="dark_mode_label">Modo oscuro</string>
 
+    <!-- Panel del médico -->
+    <string name="doctor_tab_incapacidades">Incapacidades</string>
+    <string name="doctor_tab_reports">Reportes PDF</string>
+    <string name="doctor_filter_title">Filtrar solicitudes</string>
+    <string name="doctor_requests_found">Solicitudes encontradas: %1$d</string>
+    <string name="doctor_no_requests">No hay incapacidades para mostrar</string>
+    <string name="doctor_reports_title">Generación de reportes</string>
+    <string name="doctor_monthly_report">Reporte mensual de incapacidades</string>
+    <string name="doctor_report_description">Genera y exporta el reporte mensual con la información de las incapacidades registradas.</string>
+    <string name="doctor_generate_pdf">Generar reporte PDF</string>
+    <string name="doctor_clear_search">Limpiar búsqueda</string>
+    <string name="doctor_student_code">Código: %1$s • %2$s</string>
+    <string name="doctor_rest_period">Reposo: %1$s al %2$s</string>
+    <string name="doctor_affected_classes">Clases afectadas: %1$d asignaturas</string>
 </resources>

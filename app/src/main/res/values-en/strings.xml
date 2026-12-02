@@ -12,6 +12,7 @@
     <string name="login_btn">Sign In</string>
     <string name="login_footer">Secure access with institutional authentication</string>
     <string name="app_logo_description">UniSalud Logo</string>
+
     <!-- Student Dashboard -->
     <string name="student_dashboard_title">UniSalud • Student</string>
     <string name="today_schedule_title">Today\'s Schedule (%1$s)</string>
@@ -44,7 +45,7 @@
     <string name="status_rejected">Rejected</string>
     <string name="status_pending">Pending</string>
 
-    <!-- Days of the week -->
+    <!-- Days -->
     <string name="day_monday">Monday</string>
     <string name="day_tuesday">Tuesday</string>
     <string name="day_wednesday">Wednesday</string>
@@ -53,7 +54,7 @@
     <string name="day_saturday">Saturday</string>
     <string name="day_sunday">Sunday</string>
 
-    <!-- Full Schedule Screen -->
+    <!-- Schedule -->
     <string name="schedule_title">My Class Schedule</string>
     <string name="schedule_back">Back</string>
     <string name="schedule_empty">You have not configured your class schedule yet.</string>
@@ -71,7 +72,7 @@
     <string name="language_english">English</string>
     <string name="language_description">Select the application language</string>
 
-    <!-- Student dashboard navigation -->
+    <!-- Student navigation -->
     <string name="tab_schedule">Schedule</string>
     <string name="tab_incapacidades">Medical Leaves</string>
     <string name="screen_my_schedule">My Schedule</string>
@@ -96,11 +97,12 @@
     <string name="delete_request">Delete request</string>
     <string name="delete_request_confirmation">Are you sure you want to delete this medical leave request? This action cannot be undone.</string>
     <string name="confirm_delete">Yes, delete</string>
-    <string name="cancel">Cancel</string>
 
+    <!-- Upload Medical Leave -->
     <string name="upload_screen_title">Submit New Medical Leave</string>
     <string name="back">Back</string>
     <string name="accept">Confirm</string>
+    <string name="cancel">Cancel</string>
     <string name="send_incapacity">Submit Medical Leave</string>
     <string name="rest_information_title">Medical Leave Information</string>
     <string name="start_date_label">Start Date (Tap to select)</string>
@@ -113,10 +115,26 @@
     <string name="select_certificate_photo">Tap to select a certificate photo</string>
     <string name="rest_information_description">Select your medical leave dates (up to five days in the past or future dates are allowed) and attach a photo of the medical certificate.</string>
 
+    <!-- Preferences -->
     <string name="notifications_title">Notifications</string>
     <string name="notifications_description">Enable or disable app notifications</string>
     <string name="dark_mode_title">Dark mode</string>
     <string name="dark_mode_description">Switch between light and dark appearance</string>
     <string name="light_mode_label">Light mode</string>
     <string name="dark_mode_label">Dark mode</string>
+
+    <!-- Doctor Dashboard -->
+    <string name="doctor_tab_incapacidades">Medical Leaves</string>
+    <string name="doctor_tab_reports">PDF Reports</string>
+    <string name="doctor_filter_title">Filter requests</string>
+    <string name="doctor_requests_found">Requests found: %1$d</string>
+    <string name="doctor_no_requests">There are no medical leaves to display</string>
+    <string name="doctor_reports_title">Report Generation</string>
+    <string name="doctor_monthly_report">Monthly Medical Leave Report</string>
+    <string name="doctor_report_description">Generate and export the monthly report with information about registered medical leave requests.</string>
+    <string name="doctor_generate_pdf">Generate PDF Report</string>
+    <string name="doctor_clear_search">Clear search</string>
+    <string name="doctor_student_code">ID: %1$s • %2$s</string>
+    <string name="doctor_rest_period">Rest: %1$s to %2$s</string>
+    <string name="doctor_affected_classes">Affected classes: %1$d courses</string>
 </resources>
