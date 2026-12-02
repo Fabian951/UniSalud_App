@@ -42,15 +42,44 @@ class IncapacidadViewModel(
         private set
 
     private var observeJob: Job? = null
+    private val previousStatuses = mutableMapOf<String, String>()
 
-    fun observeForStudent(uid: String) {
+    fun observeForStudent(uid: String, context: Context? = null) {
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
             loading = true
             repository.observeByStudent(uid).collect { result ->
                 loading = false
                 when (result) {
-                    is AppResult.Success -> incapacidades = result.data
+                    is AppResult.Success -> {
+                        val newList = result.data
+                        if (context != null && previousStatuses.isNotEmpty()) {
+                            for (item in newList) {
+                                val oldStatus = previousStatuses[item.id]
+                                if (oldStatus != null && !oldStatus.equals(item.status, ignoreCase = true)) {
+                                    if (item.status.equals("Aprobada", ignoreCase = true)) {
+                                        NotificationHelper.showIncapacidadNotification(
+                                            context,
+                                            "Incapacidad Aprobada ✅",
+                                            "Tu solicitud de incapacidad radicado #${item.id} fue aprobada por el área médica."
+                                        )
+                                    } else if (item.status.equals("Rechazada", ignoreCase = true)) {
+                                        NotificationHelper.showIncapacidadNotification(
+                                            context,
+                                            "Incapacidad Rechazada ❌",
+                                            "Tu solicitud de incapacidad radicado #${item.id} fue rechazada por el área médica."
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        // Actualizar mapa de estados anteriores
+                        previousStatuses.clear()
+                        for (item in newList) {
+                            previousStatuses[item.id] = item.status
+                        }
+                        incapacidades = newList
+                    }
                     is AppResult.Error -> errorMessage = result.message
                 }
             }

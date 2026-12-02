@@ -9,14 +9,16 @@ import com.example.unisalud_app.R
 
 object NotificationHelper {
 
-    private const val CHANNEL_ID = "unisalud_notifications_channel"
-    private const val CHANNEL_NAME = "Notificaciones UniSalud"
+    private const val CHANNEL_ID = "unisalud_high_notifications_channel"
+    private const val CHANNEL_NAME = "Notificaciones Prioritarias UniSalud"
 
     fun createNotificationChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val importance = NotificationManager.IMPORTANCE_DEFAULT
+            val importance = NotificationManager.IMPORTANCE_HIGH
             val channel = NotificationChannel(CHANNEL_ID, CHANNEL_NAME, importance).apply {
-                description = "Canal para estados de incapacidades médicas de UniSalud"
+                description = "Canal de alta prioridad para estado de incapacidades UniSalud"
+                enableVibration(true)
+                enableLights(true)
             }
             val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             notificationManager.createNotificationChannel(channel)
@@ -30,7 +32,8 @@ object NotificationHelper {
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(title)
             .setContentText(message)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setAutoCancel(true)
 
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

@@ -178,7 +178,7 @@ class MainActivity : ComponentActivity() {
             incapacidadViewModel.observeForDoctor()
             mainViewModel.login(UserRole.DOCTOR, user.email)
         } else {
-            incapacidadViewModel.observeForStudent(user.id)
+            incapacidadViewModel.observeForStudent(user.id, this@MainActivity)
             scheduleViewModel.load(user.id)
             if (user.hasSchedule) {
                 mainViewModel.confirmScheduleSetup()
