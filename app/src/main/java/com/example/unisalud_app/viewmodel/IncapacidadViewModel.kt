@@ -19,6 +19,8 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.Calendar
+import java.util.TimeZone
 
 class IncapacidadViewModel(
     private val repository: IncapacidadRepository = IncapacidadRepository(),
@@ -130,8 +132,56 @@ class IncapacidadViewModel(
             loading = true
             errorMessage = null
 
-            val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-            val currentDate = dateFormat.format(Date())
+            val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).apply {
+                timeZone = TimeZone.getTimeZone("UTC")
+                isLenient = false
+            }
+
+            val todayCalendar = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+
+            val currentDate = dateFormat.format(todayCalendar.time)
+
+            val minimumCalendar = (todayCalendar.clone() as Calendar).apply {
+                add(Calendar.DAY_OF_YEAR, -5)
+            }
+
+            val minimumDate = dateFormat.format(minimumCalendar.time)
+
+            if (
+                startDate < minimumDate ||
+                startDate > endDate
+            ) {
+                errorMessage = "Puedes radicar incapacidades desde cinco días atrás. La fecha final debe ser igual o posterior a la inicial."
+                loading = false
+                return@launch
+            }
+
+            when (
+                val overlapResult = repository.hasPendingOrApprovedOverlap(
+                    studentId = student.id,
+                    startDate = startDate,
+                    endDate = endDate
+                )
+            ) {
+                is AppResult.Success -> {
+                    if (overlapResult.data) {
+                        errorMessage = "No puedes radicar esta incapacidad porque ya tienes una solicitud pendiente o aprobada para una o más de esas fechas."
+                        loading = false
+                        return@launch
+                    }
+                }
+
+                is AppResult.Error -> {
+                    errorMessage = overlapResult.message
+                    loading = false
+                    return@launch
+                }
+            }
 
             val item = IncapacidadItem(
                 studentName = student.fullName,

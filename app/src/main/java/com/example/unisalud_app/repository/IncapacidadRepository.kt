@@ -54,6 +54,46 @@ class IncapacidadRepository(
         awaitClose { listener.remove() }
     }
 
+    /**
+     * Comprueba si el estudiante ya tiene una incapacidad APROBADA
+     * que cruce cualquier día del rango solicitado.
+     */
+    suspend fun hasPendingOrApprovedOverlap(
+        studentId: String,
+        startDate: String,
+        endDate: String
+    ): AppResult<Boolean> {
+        return try {
+            val snapshot = collection
+                .whereEqualTo("studentId", studentId)
+                .get()
+                .await()
+
+            val overlaps = snapshot.documents.any { document ->
+                val status = document.getString("status").orEmpty()
+                val existingStart = document.getString("startDate").orEmpty()
+                val existingEnd = document.getString("endDate").orEmpty()
+
+                (
+                        status.equals("Aprobada", ignoreCase = true) ||
+                                status.equals("Pendiente", ignoreCase = true)
+                        ) &&
+                        existingStart.isNotBlank() &&
+                        existingEnd.isNotBlank() &&
+                        existingStart <= endDate &&
+                        existingEnd >= startDate
+            }
+
+            AppResult.Success(overlaps)
+
+        } catch (e: Exception) {
+            AppResult.Error(
+                e.localizedMessage
+                    ?: "No fue posible validar las fechas ya aprobadas."
+            )
+        }
+    }
+
     suspend fun getById(id: String): AppResult<IncapacidadItem?> {
         return try {
             val snapshot = collection.document(id).get().await()

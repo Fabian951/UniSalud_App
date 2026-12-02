@@ -1,3 +1,4 @@
+
 package com.example.unisalud_app.view
 
 import android.graphics.Bitmap
@@ -33,10 +34,11 @@ import java.util.TimeZone
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IncapacidadFormScreen(
-    onSubmitted: (startDate: String, endDate: String, photoName: String, photoBase64: String) -> Unit,
+    loading: Boolean,
+    errorMessage: String?,
+    onSubmitted: (String, String, String, String) -> Unit,
     onBack: () -> Unit
 ) {
-    // Formateador UTC para evitar desfasaje por zona horaria local al formatear fechas del DatePicker de Material 3
     val utcDateFormatter = remember {
         SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).apply {
             timeZone = TimeZone.getTimeZone("UTC")
@@ -50,8 +52,9 @@ fun IncapacidadFormScreen(
 
     var startDate by remember { mutableStateOf(todayFormatted) }
     var endDate by remember { mutableStateOf(todayFormatted) }
-    var diagnosisReason by remember { mutableStateOf("Incapacidad médica institucional.") }
-    var isSubmitting by remember { mutableStateOf(false) }
+    var diagnosisReason by remember {
+        mutableStateOf("Incapacidad médica institucional.")
+    }
 
     var showStartDatePicker by remember { mutableStateOf(false) }
     var showEndDatePicker by remember { mutableStateOf(false) }
@@ -63,14 +66,13 @@ fun IncapacidadFormScreen(
     val context = LocalContext.current
     val scrollState = rememberScrollState()
 
-    // Calculamos el inicio de hoy en UTC para el DatePicker de Material 3
     val todayUtcMillis = remember {
-        val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
-        cal.set(Calendar.HOUR_OF_DAY, 0)
-        cal.set(Calendar.MINUTE, 0)
-        cal.set(Calendar.SECOND, 0)
-        cal.set(Calendar.MILLISECOND, 0)
-        cal.timeInMillis
+        Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
     }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
@@ -80,8 +82,10 @@ fun IncapacidadFormScreen(
             val bytes = context.contentResolver.openInputStream(it)?.use { stream ->
                 stream.readBytes()
             }
+
             if (bytes != null) {
                 val compressed = ImageCompressor.compressBytesToBase64(bytes)
+
                 if (compressed != null) {
                     photoBase64 = compressed
                     photoName = "Incapacidad_Certificado.jpg"
@@ -91,14 +95,16 @@ fun IncapacidadFormScreen(
         }
     }
 
-    // Diálogo de selección para la fecha de inicio
     if (showStartDatePicker) {
         val startDatePickerState = rememberDatePickerState(
             initialSelectedDateMillis = todayUtcMillis,
             selectableDates = object : SelectableDates {
                 override fun isSelectableDate(utcTimeMillis: Long): Boolean {
-                    // No permite fechas anteriores al día de hoy
-                    return utcTimeMillis >= todayUtcMillis - 86400000
+                    val minimumDateMillis =
+                        todayUtcMillis - (5L * 24 * 60 * 60 * 1000)
+
+// Permite desde cinco días atrás y también fechas futuras
+                    return utcTimeMillis >= minimumDateMillis
                 }
             }
         )
@@ -108,14 +114,16 @@ fun IncapacidadFormScreen(
             confirmButton = {
                 TextButton(onClick = {
                     val selectedMillis = startDatePickerState.selectedDateMillis
+
                     if (selectedMillis != null) {
                         val formatted = utcDateFormatter.format(Date(selectedMillis))
                         startDate = formatted
-                        // Si la fecha de fin era anterior a la nueva de inicio, ajustarla
+
                         if (endDate < startDate) {
                             endDate = startDate
                         }
                     }
+
                     showStartDatePicker = false
                 }) {
                     Text("Aceptar")
@@ -131,7 +139,6 @@ fun IncapacidadFormScreen(
         }
     }
 
-    // Diálogo de selección para la fecha de finalización
     if (showEndDatePicker) {
         val startCalMillis = remember(startDate) {
             try {
@@ -146,8 +153,8 @@ fun IncapacidadFormScreen(
             initialSelectedDateMillis = startCalMillis,
             selectableDates = object : SelectableDates {
                 override fun isSelectableDate(utcTimeMillis: Long): Boolean {
-                    // No permite fechas anteriores a la fecha de inicio seleccionada
-                    return utcTimeMillis >= startCalMillis - 86400000
+// La fecha final debe ser igual o posterior a la fecha inicial
+                    return utcTimeMillis >= startCalMillis
                 }
             }
         )
@@ -157,10 +164,11 @@ fun IncapacidadFormScreen(
             confirmButton = {
                 TextButton(onClick = {
                     val selectedMillis = endDatePickerState.selectedDateMillis
+
                     if (selectedMillis != null) {
-                        val formatted = utcDateFormatter.format(Date(selectedMillis))
-                        endDate = formatted
+                        endDate = utcDateFormatter.format(Date(selectedMillis))
                     }
+
                     showEndDatePicker = false
                 }) {
                     Text("Aceptar")
@@ -182,7 +190,10 @@ fun IncapacidadFormScreen(
                 title = { Text("Subir Nueva Incapacidad") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Volver"
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -199,16 +210,30 @@ fun IncapacidadFormScreen(
                 Box(modifier = Modifier.padding(16.dp)) {
                     Button(
                         onClick = {
-                            isSubmitting = true
-                            onSubmitted(startDate, endDate, photoName, photoBase64)
+                            onSubmitted(
+                                startDate,
+                                endDate,
+                                photoName,
+                                photoBase64
+                            )
                         },
-                        enabled = !isSubmitting && photoBase64.isNotBlank(),
+                        enabled = !loading && photoBase64.isNotBlank(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text(if (isSubmitting) "Enviando al Médico..." else "Enviar Incapacidad", fontWeight = FontWeight.Bold)
+                        if (loading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Text(
+                                "Enviar Incapacidad",
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             }
@@ -227,24 +252,47 @@ fun IncapacidadFormScreen(
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
+
             Text(
                 text = "Selecciona las fechas de tu reposo (a partir de hoy) y adjunta la foto del certificado.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
+            if (!errorMessage.isNullOrBlank()) {
+                Text(
+                    text = errorMessage,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Campo de Selección de Fecha de Inicio (Abre Calendario Modal)
-            Box(modifier = Modifier.fillMaxWidth().clickable { showStartDatePicker = true }) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showStartDatePicker = true }
+            ) {
                 OutlinedTextField(
                     value = startDate,
                     onValueChange = {},
                     readOnly = true,
                     enabled = false,
                     label = { Text("Fecha de Inicio (Toca para seleccionar)") },
-                    leadingIcon = { Icon(Icons.Default.DateRange, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                    trailingIcon = { Icon(Icons.Default.CalendarMonth, contentDescription = "Abrir calendario") },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Default.DateRange,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    },
+                    trailingIcon = {
+                        Icon(
+                            Icons.Default.CalendarMonth,
+                            contentDescription = "Abrir calendario"
+                        )
+                    },
                     colors = OutlinedTextFieldDefaults.colors(
                         disabledTextColor = MaterialTheme.colorScheme.onSurface,
                         disabledBorderColor = MaterialTheme.colorScheme.outline,
@@ -257,16 +305,30 @@ fun IncapacidadFormScreen(
                 )
             }
 
-            // Campo de Selección de Fecha de Fin (Abre Calendario Modal)
-            Box(modifier = Modifier.fillMaxWidth().clickable { showEndDatePicker = true }) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showEndDatePicker = true }
+            ) {
                 OutlinedTextField(
                     value = endDate,
                     onValueChange = {},
                     readOnly = true,
                     enabled = false,
                     label = { Text("Fecha de Finalización (Toca para seleccionar)") },
-                    leadingIcon = { Icon(Icons.Default.DateRange, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                    trailingIcon = { Icon(Icons.Default.CalendarMonth, contentDescription = "Abrir calendario") },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Default.DateRange,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    },
+                    trailingIcon = {
+                        Icon(
+                            Icons.Default.CalendarMonth,
+                            contentDescription = "Abrir calendario"
+                        )
+                    },
                     colors = OutlinedTextFieldDefaults.colors(
                         disabledTextColor = MaterialTheme.colorScheme.onSurface,
                         disabledBorderColor = MaterialTheme.colorScheme.outline,
@@ -283,7 +345,9 @@ fun IncapacidadFormScreen(
                 value = diagnosisReason,
                 onValueChange = { diagnosisReason = it },
                 label = { Text("Motivo / Diagnóstico (Opcional)") },
-                leadingIcon = { Icon(Icons.Default.MedicalServices, contentDescription = null) },
+                leadingIcon = {
+                    Icon(Icons.Default.MedicalServices, contentDescription = null)
+                },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 minLines = 2
@@ -299,9 +363,13 @@ fun IncapacidadFormScreen(
 
             OutlinedCard(
                 onClick = {
-                    photoPickerLauncher.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                    )
+                    if (!loading) {
+                        photoPickerLauncher.launch(
+                            PickVisualMediaRequest(
+                                ActivityResultContracts.PickVisualMedia.ImageOnly
+                            )
+                        )
+                    }
                 },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp)
@@ -322,7 +390,9 @@ fun IncapacidadFormScreen(
                                 .clip(RoundedCornerShape(12.dp)),
                             contentScale = ContentScale.Crop
                         )
+
                         Spacer(modifier = Modifier.height(8.dp))
+
                         Text(
                             text = "Foto adjuntada (Toca para cambiar)",
                             style = MaterialTheme.typography.bodySmall,
@@ -335,7 +405,9 @@ fun IncapacidadFormScreen(
                             modifier = Modifier.size(48.dp),
                             tint = MaterialTheme.colorScheme.primary
                         )
+
                         Spacer(modifier = Modifier.height(8.dp))
+
                         Text(
                             text = "Tocar para seleccionar foto del certificado",
                             style = MaterialTheme.typography.titleSmall,

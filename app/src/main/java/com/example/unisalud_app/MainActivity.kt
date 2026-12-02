@@ -103,15 +103,21 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         is Screen.IncapacidadForm -> {
+
                             IncapacidadFormScreen(
+                                loading = incapacidadViewModel.loading,
+                                errorMessage = incapacidadViewModel.errorMessage,
                                 onSubmitted = { start, end, photoName, photoBase64 ->
                                     val student = authViewModel.currentUser
+
                                     if (student != null) {
-                                        val filteredSchedule = com.example.unisalud_app.util.ScheduleValidator.filterScheduleForDateRange(
-                                            schedule = scheduleViewModel.schedule,
-                                            startDateStr = start,
-                                            endDateStr = end
-                                        )
+                                        val filteredSchedule =
+                                            com.example.unisalud_app.util.ScheduleValidator.filterScheduleForDateRange(
+                                                schedule = scheduleViewModel.schedule,
+                                                startDateStr = start,
+                                                endDateStr = end
+                                            )
+
                                         incapacidadViewModel.submit(
                                             startDate = start,
                                             endDate = end,
