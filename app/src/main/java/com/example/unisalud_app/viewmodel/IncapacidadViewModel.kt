@@ -175,7 +175,6 @@ class IncapacidadViewModel(
         status: String,
         observations: String,
         doctorEmail: String,
-        context: Context? = null,
         onSuccess: (() -> Unit)? = null
     ) {
         viewModelScope.launch {
@@ -191,19 +190,6 @@ class IncapacidadViewModel(
                             mailService.notifyProfessorsAboutIncapacidad(itemWithObs)
                         }
                     }
-
-                    // Enviar notificación local Android al estudiante / sistema
-                    if (context != null) {
-                        val isApproved = status.equals("Aprobada", ignoreCase = true)
-                        val title = if (isApproved) "Incapacidad Aprobada ✅" else "Incapacidad Rechazada ❌"
-                        val msg = if (isApproved) {
-                            "Tu solicitud de incapacidad #$id fue aprobada. Profesores notificados."
-                        } else {
-                            "Tu solicitud de incapacidad #$id fue rechazada por el área médica."
-                        }
-                        NotificationHelper.showIncapacidadNotification(context, title, msg)
-                    }
-
                     loading = false
                     onSuccess?.invoke()
                 }
