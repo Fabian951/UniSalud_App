@@ -1,0 +1,60 @@
+<resources>
+    <string name="app_name">UniSalud_App</string>
+    <string name="app_subtitle">Medical Management &amp; Medical Leave System</string>
+    <string name="login_title">Log In</string>
+    <string name="register_title">Sign Up</string>
+    <string name="full_name_label">Full Name</string>
+    <string name="student_code_label">Student ID</string>
+    <string name="email_label">Institutional Email</string>
+    <string name="password_label">Password</string>
+    <string name="create_account_btn">Create Account</string>
+    <string name="login_btn">Sign In</string>
+    <string name="login_footer">Secure access with institutional authentication</string>
+
+    <!-- Student Dashboard -->
+    <string name="student_dashboard_title">UniSalud • Student</string>
+    <string name="today_schedule_title">Today\'s Schedule (%1$s)</string>
+    <string name="view_all">View All</string>
+    <string name="no_schedule_config">You have not set up your class schedule yet.</string>
+    <string name="no_classes_today">No classes scheduled for today (%1$s). Enjoy your day off!</string>
+    <string name="incapacidades_status_title">Status of Your Medical Leaves</string>
+    <string name="no_incapacidades_yet">You have not submitted any medical leave request yet.</string>
+    <string name="download_report_btn">Download Report</string>
+    <string name="upload_incapacidad_fab">Submit Leave Request</string>
+    <string name="radicado_label">Filing ID: %1$s</string>
+    <string name="date_range_label">From %1$s to %2$s</string>
+    <string name="file_label">File: %1$s</string>
+    <string name="medical_observation_label">Medical observation: %1$s</string>
+
+    <!-- Doctor Panel -->
+    <string name="doctor_panel_title">UniSalud • Doctor Panel</string>
+    <string name="search_placeholder">Search by student, ID or status</string>
+    <string name="registered_incapacidades">Registered Medical Leaves (%1$d)</string>
+    <string name="pending_count">%1$d pending</string>
+    <string name="doctor_validation_title">Leave Validation • %1$s</string>
+    <string name="student_data_title">Student Details</string>
+    <string name="reposo_period">Rest Period: %1$s to %2$s</string>
+    <string name="medical_certificate_title">Medical Certificate</string>
+    <string name="approve_btn">Approve</string>
+    <string name="reject_btn">Reject</string>
+
+    <!-- Statuses -->
+    <string name="status_approved">Approved</string>
+    <string name="status_rejected">Rejected</string>
+    <string name="status_pending">Pending</string>
+
+    <!-- Days of the week -->
+    <string name="day_monday">Monday</string>
+    <string name="day_tuesday">Tuesday</string>
+    <string name="day_wednesday">Wednesday</string>
+    <string name="day_thursday">Thursday</string>
+    <string name="day_friday">Friday</string>
+    <string name="day_saturday">Saturday</string>
+    <string name="day_sunday">Sunday</string>
+
+    <!-- Notifications -->
+    <string name="noti_approved_title">Medical Leave Approved ✅</string>
+    <string name="noti_approved_msg">Your medical leave #%1$s has been approved. Professors have been notified.</string>
+    <string name="noti_rejected_title">Medical Leave Rejected ❌</string>
+    <string name="noti_rejected_msg">Your medical leave #%1$s was rejected by the university physician.</string>
+</resources>

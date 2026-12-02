@@ -12,7 +12,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -20,7 +19,6 @@ import androidx.compose.ui.unit.dp
 import com.example.unisalud_app.R
 import com.example.unisalud_app.model.IncapacidadItem
 import com.example.unisalud_app.model.ScheduleItem
-import com.example.unisalud_app.util.ReportExporter
 import com.example.unisalud_app.util.ScheduleValidator
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -33,10 +31,20 @@ fun StudentDashboardScreen(
     onViewFullSchedule: () -> Unit = {},
     onLogout: () -> Unit
 ) {
-    val context = LocalContext.current
+    // Detección dinámica del día traducida según el recurso del idioma activo
+    val dayOfWeekNum = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK)
+    val todayName = when (dayOfWeekNum) {
+        java.util.Calendar.MONDAY -> stringResource(R.string.day_monday)
+        java.util.Calendar.TUESDAY -> stringResource(R.string.day_tuesday)
+        java.util.Calendar.WEDNESDAY -> stringResource(R.string.day_wednesday)
+        java.util.Calendar.THURSDAY -> stringResource(R.string.day_thursday)
+        java.util.Calendar.FRIDAY -> stringResource(R.string.day_friday)
+        java.util.Calendar.SATURDAY -> stringResource(R.string.day_saturday)
+        else -> stringResource(R.string.day_sunday)
+    }
 
-    // Dynamic detection of today's day in Spanish
-    val todayName = when (java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK)) {
+    // Filtro para buscar coincidencia en español o en el horario extraído
+    val spanishDayName = when (dayOfWeekNum) {
         java.util.Calendar.MONDAY -> "Lunes"
         java.util.Calendar.TUESDAY -> "Martes"
         java.util.Calendar.WEDNESDAY -> "Miércoles"
@@ -46,9 +54,8 @@ fun StudentDashboardScreen(
         else -> "Domingo"
     }
 
-    // Ordenar cronológicamente por hora las materias de hoy
-    val todaysSchedule = remember(schedule, todayName) {
-        val filtered = schedule.filter { it.dayOfWeek.equals(todayName, ignoreCase = true) }
+    val todaysSchedule = remember(schedule, spanishDayName) {
+        val filtered = schedule.filter { it.dayOfWeek.equals(spanishDayName, ignoreCase = true) || it.dayOfWeek.equals(todayName, ignoreCase = true) }
         ScheduleValidator.sortScheduleItems(filtered)
     }
 
@@ -251,15 +258,21 @@ fun StudentDashboardScreen(
 
 @Composable
 fun IncapacidadCard(incapacidad: IncapacidadItem) {
-    val statusColor = when (incapacidad.status) {
-        "Aprobada" -> Color(0xFF2E7D32)
-        "Rechazada" -> Color(0xFFC62828)
+    val translatedStatus = when (incapacidad.status.trim().lowercase()) {
+        "aprobada", "approved" -> stringResource(R.string.status_approved)
+        "rechazada", "rejected" -> stringResource(R.string.status_rejected)
+        else -> stringResource(R.string.status_pending)
+    }
+
+    val statusColor = when (incapacidad.status.trim().lowercase()) {
+        "aprobada", "approved" -> Color(0xFF2E7D32)
+        "rechazada", "rejected" -> Color(0xFFC62828)
         else -> Color(0xFFEF6C00)
     }
 
-    val statusContainer = when (incapacidad.status) {
-        "Aprobada" -> Color(0xFFE8F5E9)
-        "Rechazada" -> Color(0xFFFFEBEE)
+    val statusContainer = when (incapacidad.status.trim().lowercase()) {
+        "aprobada", "approved" -> Color(0xFFE8F5E9)
+        "rechazada", "rejected" -> Color(0xFFFFEBEE)
         else -> Color(0xFFFFF3E0)
     }
 
@@ -279,7 +292,7 @@ fun IncapacidadCard(incapacidad: IncapacidadItem) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Radicado: ${incapacidad.id}",
+                    text = stringResource(R.string.radicado_label, incapacidad.id),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
@@ -292,7 +305,7 @@ fun IncapacidadCard(incapacidad: IncapacidadItem) {
                     color = statusContainer
                 ) {
                     Text(
-                        text = incapacidad.status,
+                        text = translatedStatus,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                         color = statusColor,
                         style = MaterialTheme.typography.labelMedium,
@@ -313,7 +326,7 @@ fun IncapacidadCard(incapacidad: IncapacidadItem) {
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Desde ${incapacidad.startDate} hasta ${incapacidad.endDate}",
+                    text = stringResource(R.string.date_range_label, incapacidad.startDate, incapacidad.endDate),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -330,7 +343,7 @@ fun IncapacidadCard(incapacidad: IncapacidadItem) {
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Archivo: ${incapacidad.photoPlaceholder}",
+                    text = stringResource(R.string.file_label, incapacidad.photoPlaceholder),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -344,7 +357,7 @@ fun IncapacidadCard(incapacidad: IncapacidadItem) {
                     shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(
-                        text = "Observación médica: ${incapacidad.observations}",
+                        text = stringResource(R.string.medical_observation_label, incapacidad.observations),
                         modifier = Modifier.padding(10.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant

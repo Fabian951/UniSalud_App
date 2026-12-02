@@ -21,6 +21,10 @@
     <string name="no_incapacidades_yet">No has enviado ninguna incapacidad médica aún.</string>
     <string name="download_report_btn">Descargar Reporte</string>
     <string name="upload_incapacidad_fab">Subir Incapacidad</string>
+    <string name="radicado_label">Radicado: %1$s</string>
+    <string name="date_range_label">Desde %1$s hasta %2$s</string>
+    <string name="file_label">Archivo: %1$s</string>
+    <string name="medical_observation_label">Observación médica: %1$s</string>
 
     <!-- Panel Médico -->
     <string name="doctor_panel_title">UniSalud • Panel Médico</string>
@@ -33,6 +37,20 @@
     <string name="medical_certificate_title">Certificado Médico</string>
     <string name="approve_btn">Aprobar</string>
     <string name="reject_btn">Rechazar</string>
+
+    <!-- Estados -->
+    <string name="status_approved">Aprobada</string>
+    <string name="status_rejected">Rechazada</string>
+    <string name="status_pending">Pendiente</string>
+
+    <!-- Días de la semana -->
+    <string name="day_monday">Lunes</string>
+    <string name="day_tuesday">Martes</string>
+    <string name="day_wednesday">Miércoles</string>
+    <string name="day_thursday">Jueves</string>
+    <string name="day_friday">Viernes</string>
+    <string name="day_saturday">Sábado</string>
+    <string name="day_sunday">Domingo</string>
 
     <!-- Notificaciones -->
     <string name="noti_approved_title">Incapacidad Aprobada ✅</string>

@@ -17,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -24,6 +25,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.unisalud_app.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,7 +79,7 @@ fun LoginScreen(
                 color = MaterialTheme.colorScheme.onBackground
             )
             Text(
-                text = "Sistema de Gestión Médica e Incapacidades",
+                text = stringResource(R.string.app_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -93,14 +95,14 @@ fun LoginScreen(
                     onClick = { isRegisterMode = false },
                     shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
                 ) {
-                    Text("Iniciar sesión")
+                    Text(stringResource(R.string.login_title))
                 }
                 SegmentedButton(
                     selected = isRegisterMode,
                     onClick = { isRegisterMode = true },
                     shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
                 ) {
-                    Text("Crear cuenta")
+                    Text(stringResource(R.string.register_title))
                 }
             }
 
@@ -110,7 +112,7 @@ fun LoginScreen(
                 OutlinedTextField(
                     value = fullName,
                     onValueChange = { fullName = it },
-                    label = { Text("Nombre Completo") },
+                    label = { Text(stringResource(R.string.full_name_label)) },
                     leadingIcon = { Icon(Icons.Default.Badge, contentDescription = null) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
@@ -126,7 +128,7 @@ fun LoginScreen(
                 OutlinedTextField(
                     value = studentCode,
                     onValueChange = { studentCode = it },
-                    label = { Text("Código Estudiantil") },
+                    label = { Text(stringResource(R.string.student_code_label)) },
                     leadingIcon = { Icon(Icons.Default.Numbers, contentDescription = null) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
@@ -143,7 +145,7 @@ fun LoginScreen(
             OutlinedTextField(
                 value = email,
                 onValueChange = { email = it },
-                label = { Text("Correo Institucional") },
+                label = { Text(stringResource(R.string.email_label)) },
                 leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
@@ -159,7 +161,7 @@ fun LoginScreen(
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
-                label = { Text("Contraseña") },
+                label = { Text(stringResource(R.string.password_label)) },
                 leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
                 visualTransformation = PasswordVisualTransformation(),
                 singleLine = true,
@@ -204,7 +206,7 @@ fun LoginScreen(
                     )
                 } else {
                     Text(
-                        text = if (isRegisterMode) "Crear Cuenta" else "Iniciar Sesión",
+                        text = if (isRegisterMode) stringResource(R.string.create_account_btn) else stringResource(R.string.login_btn),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -214,7 +216,7 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Acceso seguro con autenticación institucional",
+                text = stringResource(R.string.login_footer),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline
             )
