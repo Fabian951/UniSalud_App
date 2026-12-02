@@ -34,6 +34,7 @@ fun StudentDashboardScreen(
     incapacidades: List<IncapacidadItem> = emptyList(),
     onNavigateToUpload: () -> Unit,
     onViewFullSchedule: () -> Unit = {},
+    onDeletePending: (String) -> Unit = {},
     onLogout: () -> Unit
 ) {
     val context = LocalContext.current
@@ -301,7 +302,10 @@ fun StudentDashboardScreen(
                 }
             } else {
                 items(incapacidades) { inc ->
-                    IncapacidadCard(incapacidad = inc)
+                    IncapacidadCard(
+                        incapacidad = inc,
+                        onDeletePending = onDeletePending
+                    )
                 }
             }
 
@@ -313,7 +317,14 @@ fun StudentDashboardScreen(
 }
 
 @Composable
-fun IncapacidadCard(incapacidad: IncapacidadItem) {
+fun IncapacidadCard(
+    incapacidad: IncapacidadItem,
+    onDeletePending: (String) -> Unit = {}
+) {
+    var showDeleteDialog by remember { mutableStateOf(false) }
+
+    val isPending = incapacidad.status.trim()
+        .equals("Pendiente", ignoreCase = true)
     val translatedStatus = when (incapacidad.status.trim().lowercase()) {
         "aprobada", "approved" -> stringResource(R.string.status_approved)
         "rechazada", "rejected" -> stringResource(R.string.status_rejected)
@@ -419,6 +430,64 @@ fun IncapacidadCard(incapacidad: IncapacidadItem) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            }
+            if (isPending) {
+                Spacer(modifier = Modifier.height(12.dp))
+
+                OutlinedButton(
+                    onClick = { showDeleteDialog = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = null
+                    )
+
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    Text("Eliminar solicitud")
+                }
+            }
+
+            if (showDeleteDialog) {
+                AlertDialog(
+                    onDismissRequest = {
+                        showDeleteDialog = false
+                    },
+                    title = {
+                        Text("Eliminar solicitud")
+                    },
+                    text = {
+                        Text(
+                            "¿Estás seguro de que deseas eliminar esta solicitud de incapacidad? Esta acción no se puede deshacer."
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                showDeleteDialog = false
+                                onDeletePending(incapacidad.id)
+                            },
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error
+                            )
+                        ) {
+                            Text("Sí, eliminar")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            onClick = {
+                                showDeleteDialog = false
+                            }
+                        ) {
+                            Text("Cancelar")
+                        }
+                    }
+                )
             }
         }
     }

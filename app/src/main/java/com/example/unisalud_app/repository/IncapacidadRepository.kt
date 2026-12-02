@@ -123,12 +123,31 @@ class IncapacidadRepository(
         }
     }
 
-    suspend fun delete(id: String): AppResult<Unit> {
+    suspend fun deletePending(id: String): AppResult<Unit> {
         return try {
-            collection.document(id).delete().await()
+            val document = collection.document(id)
+            val snapshot = document.get().await()
+
+            if (!snapshot.exists()) {
+                return AppResult.Error("La solicitud ya no existe.")
+            }
+
+            val status = snapshot.getString("status").orEmpty()
+
+            if (!status.equals("Pendiente", ignoreCase = true)) {
+                return AppResult.Error(
+                    "Solo puedes eliminar solicitudes que estén pendientes."
+                )
+            }
+
+            document.delete().await()
+
             AppResult.Success(Unit)
+
         } catch (e: Exception) {
-            AppResult.Error(e.localizedMessage ?: "Error al eliminar la incapacidad.")
+            AppResult.Error(
+                e.localizedMessage ?: "Error al eliminar la incapacidad."
+            )
         }
     }
 }

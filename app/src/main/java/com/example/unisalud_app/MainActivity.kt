@@ -88,6 +88,9 @@ class MainActivity : ComponentActivity() {
                                 onViewFullSchedule = {
                                     mainViewModel.navigateToScheduleView()
                                 },
+                                onDeletePending = { id ->
+                                    incapacidadViewModel.deletePending(id)
+                                },
                                 onLogout = {
                                     authViewModel.logout()
                                     mainViewModel.logout()

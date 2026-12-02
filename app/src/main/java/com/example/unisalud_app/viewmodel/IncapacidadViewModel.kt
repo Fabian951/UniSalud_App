@@ -251,6 +251,28 @@ class IncapacidadViewModel(
         }
     }
 
+    fun deletePending(
+        id: String,
+        onSuccess: (() -> Unit)? = null
+    ) {
+        viewModelScope.launch {
+            loading = true
+            errorMessage = null
+
+            when (val result = repository.deletePending(id)) {
+                is AppResult.Success -> {
+                    loading = false
+                    onSuccess?.invoke()
+                }
+
+                is AppResult.Error -> {
+                    errorMessage = result.message
+                    loading = false
+                }
+            }
+        }
+    }
+
     fun clearError() {
         errorMessage = null
     }
