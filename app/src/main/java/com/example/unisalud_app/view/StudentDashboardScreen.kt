@@ -21,6 +21,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import android.content.pm.PackageManager
 import com.example.unisalud_app.R
 import com.example.unisalud_app.model.IncapacidadItem
 import com.example.unisalud_app.model.ScheduleItem
@@ -37,28 +39,24 @@ fun StudentDashboardScreen(
     onNavigateToUpload: () -> Unit,
     onViewFullSchedule: () -> Unit = {},
     onDeletePending: (String) -> Unit = {},
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    notificationsEnabled: Boolean,
+    onNotificationsEnabledChange: (Boolean) -> Unit,
+    darkModeEnabled: Boolean,
+    onDarkModeChange: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var expandedFilter by remember { mutableStateOf(false) }
-
-    // Identificadores internos: no cambian al cambiar el idioma.
     var selectedFilter by remember { mutableStateOf("ALL") }
 
     val notificationPermissionLauncher =
         rememberLauncherForActivityResult(
             contract = ActivityResultContracts.RequestPermission()
-        ) { }
-
-    LaunchedEffect(Unit) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            notificationPermissionLauncher.launch(
-                android.Manifest.permission.POST_NOTIFICATIONS
-            )
+        ) { isGranted ->
+            onNotificationsEnabledChange(isGranted)
         }
-    }
 
     val dayOfWeekNum = java.util.Calendar.getInstance()
         .get(java.util.Calendar.DAY_OF_WEEK)
@@ -132,20 +130,13 @@ fun StudentDashboardScreen(
                         Text(
                             text = studentEmail,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                                .copy(alpha = 0.8f)
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                         )
                     }
                 },
                 actions = {
                     IconButton(
                         onClick = {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                notificationPermissionLauncher.launch(
-                                    android.Manifest.permission.POST_NOTIFICATIONS
-                                )
-                            }
-
                             NotificationHelper.showIncapacidadNotification(
                                 context,
                                 context.getString(R.string.test_notification_title),
@@ -178,10 +169,7 @@ fun StudentDashboardScreen(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
                     icon = {
-                        Icon(
-                            Icons.Default.CalendarMonth,
-                            contentDescription = null
-                        )
+                        Icon(Icons.Default.CalendarMonth, contentDescription = null)
                     },
                     label = {
                         Text(stringResource(R.string.tab_schedule))
@@ -192,10 +180,7 @@ fun StudentDashboardScreen(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
                     icon = {
-                        Icon(
-                            Icons.Default.Description,
-                            contentDescription = null
-                        )
+                        Icon(Icons.Default.Description, contentDescription = null)
                     },
                     label = {
                         Text(stringResource(R.string.tab_incapacidades))
@@ -206,10 +191,7 @@ fun StudentDashboardScreen(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
                     icon = {
-                        Icon(
-                            Icons.Default.Settings,
-                            contentDescription = null
-                        )
+                        Icon(Icons.Default.Settings, contentDescription = null)
                     },
                     label = {
                         Text(stringResource(R.string.settings_title))
@@ -253,25 +235,19 @@ fun StudentDashboardScreen(
                                 containerColor = MaterialTheme.colorScheme.surfaceVariant
                             )
                         ) {
-                            Column(
-                                modifier = Modifier.padding(16.dp)
-                            ) {
+                            Column(modifier = Modifier.padding(16.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(
                                             Icons.Default.Today,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.primary
                                         )
-
                                         Spacer(modifier = Modifier.width(8.dp))
-
                                         Text(
                                             text = stringResource(
                                                 R.string.today_schedule_title,
@@ -306,9 +282,7 @@ fun StudentDashboardScreen(
                                             shape = RoundedCornerShape(12.dp),
                                             color = MaterialTheme.colorScheme.surface
                                         ) {
-                                            Column(
-                                                modifier = Modifier.padding(14.dp)
-                                            ) {
+                                            Column(modifier = Modifier.padding(14.dp)) {
                                                 Text(
                                                     text = item.subjectName,
                                                     fontWeight = FontWeight.Bold,
@@ -317,18 +291,14 @@ fun StudentDashboardScreen(
 
                                                 Spacer(modifier = Modifier.height(6.dp))
 
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically
-                                                ) {
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
                                                     Icon(
                                                         Icons.Default.Schedule,
                                                         contentDescription = null,
                                                         modifier = Modifier.size(16.dp),
                                                         tint = MaterialTheme.colorScheme.primary
                                                     )
-
                                                     Spacer(modifier = Modifier.width(6.dp))
-
                                                     Text(
                                                         "${item.startTime} - ${item.endTime}",
                                                         fontWeight = FontWeight.SemiBold
@@ -337,18 +307,13 @@ fun StudentDashboardScreen(
 
                                                 if (item.room.isNotBlank()) {
                                                     Spacer(modifier = Modifier.height(4.dp))
-
-                                                    Row(
-                                                        verticalAlignment = Alignment.CenterVertically
-                                                    ) {
+                                                    Row(verticalAlignment = Alignment.CenterVertically) {
                                                         Icon(
                                                             Icons.Default.Room,
                                                             contentDescription = null,
                                                             modifier = Modifier.size(16.dp)
                                                         )
-
                                                         Spacer(modifier = Modifier.width(6.dp))
-
                                                         Text(
                                                             item.room,
                                                             style = MaterialTheme.typography.bodySmall
@@ -358,18 +323,13 @@ fun StudentDashboardScreen(
 
                                                 if (item.professorName.isNotBlank()) {
                                                     Spacer(modifier = Modifier.height(4.dp))
-
-                                                    Row(
-                                                        verticalAlignment = Alignment.CenterVertically
-                                                    ) {
+                                                    Row(verticalAlignment = Alignment.CenterVertically) {
                                                         Icon(
                                                             Icons.Default.Person,
                                                             contentDescription = null,
                                                             modifier = Modifier.size(16.dp)
                                                         )
-
                                                         Spacer(modifier = Modifier.width(6.dp))
-
                                                         Text(
                                                             item.professorName,
                                                             style = MaterialTheme.typography.bodySmall
@@ -387,10 +347,7 @@ fun StudentDashboardScreen(
                                     onClick = onViewFullSchedule,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Icon(
-                                        Icons.Default.CalendarMonth,
-                                        contentDescription = null
-                                    )
+                                    Icon(Icons.Default.CalendarMonth, contentDescription = null)
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(stringResource(R.string.view_full_schedule))
                                 }
@@ -461,9 +418,7 @@ fun StudentDashboardScreen(
                                     "PENDING" to R.string.filter_pending
                                 ).forEach { (option, labelRes) ->
                                     DropdownMenuItem(
-                                        text = {
-                                            Text(stringResource(labelRes))
-                                        },
+                                        text = { Text(stringResource(labelRes)) },
                                         onClick = {
                                             selectedFilter = option
                                             expandedFilter = false
@@ -494,9 +449,7 @@ fun StudentDashboardScreen(
                                         modifier = Modifier.size(40.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
-
                                     Spacer(modifier = Modifier.height(8.dp))
-
                                     Text(
                                         if (incapacidades.isEmpty()) {
                                             stringResource(R.string.no_incapacidades_yet)
@@ -525,59 +478,150 @@ fun StudentDashboardScreen(
 
             // VISTA 3: AJUSTES
             2 -> {
-                Column(
+                LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Text(
-                        text = stringResource(R.string.settings_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
-                    )
+                    item {
+                        Text(
+                            text = stringResource(R.string.settings_title),
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
 
-                    Card(
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.language_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-
-                            Text(
-                                text = stringResource(R.string.language_description),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-
+                    // NOTIFICACIONES
+                    item {
+                        Card(modifier = Modifier.fillMaxWidth()) {
                             Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                RadioButton(
-                                    selected = LanguageManager.getSelectedLanguage(context) == "es",
-                                    onClick = {
-                                        LanguageManager.changeLanguage(context, "es")
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.notifications_title),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = stringResource(R.string.notifications_description),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+
+                                Switch(
+                                    checked = notificationsEnabled,
+                                    onCheckedChange = { enabled ->
+                                        if (!enabled) {
+                                            onNotificationsEnabledChange(false)
+                                        } else if (
+                                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                                        ) {
+                                            val permissionGranted =
+                                                ContextCompat.checkSelfPermission(
+                                                    context,
+                                                    android.Manifest.permission.POST_NOTIFICATIONS
+                                                ) == PackageManager.PERMISSION_GRANTED
+
+                                            if (permissionGranted) {
+                                                onNotificationsEnabledChange(true)
+                                            } else {
+                                                notificationPermissionLauncher.launch(
+                                                    android.Manifest.permission.POST_NOTIFICATIONS
+                                                )
+                                            }
+                                        } else {
+                                            onNotificationsEnabledChange(true)
+                                        }
                                     }
                                 )
-                                Text(stringResource(R.string.language_spanish))
                             }
+                        }
+                    }
 
+                    // MODO OSCURO
+                    item {
+                        Card(modifier = Modifier.fillMaxWidth()) {
                             Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                RadioButton(
-                                    selected = LanguageManager.getSelectedLanguage(context) == "en",
-                                    onClick = {
-                                        LanguageManager.changeLanguage(context, "en")
-                                    }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.dark_mode_title),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = stringResource(R.string.dark_mode_description),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(
+                                        text = if (darkModeEnabled) {
+                                            stringResource(R.string.dark_mode_label)
+                                        } else {
+                                            stringResource(R.string.light_mode_label)
+                                        },
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+
+                                Switch(
+                                    checked = darkModeEnabled,
+                                    onCheckedChange = onDarkModeChange
                                 )
-                                Text(stringResource(R.string.language_english))
+                            }
+                        }
+                    }
+
+                    // IDIOMA
+                    item {
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.language_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+
+                                Text(
+                                    text = stringResource(R.string.language_description),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    RadioButton(
+                                        selected = LanguageManager.getSelectedLanguage(context) == "es",
+                                        onClick = {
+                                            LanguageManager.changeLanguage(context, "es")
+                                        }
+                                    )
+                                    Text(stringResource(R.string.language_spanish))
+                                }
+
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    RadioButton(
+                                        selected = LanguageManager.getSelectedLanguage(context) == "en",
+                                        onClick = {
+                                            LanguageManager.changeLanguage(context, "en")
+                                        }
+                                    )
+                                    Text(stringResource(R.string.language_english))
+                                }
                             }
                         }
                     }
@@ -640,7 +684,9 @@ fun IncapacidadCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+
                 Spacer(modifier = Modifier.width(8.dp))
+
                 Surface(
                     shape = RoundedCornerShape(8.dp),
                     color = statusContainer
@@ -730,9 +776,7 @@ fun IncapacidadCard(
                         imageVector = Icons.Default.Delete,
                         contentDescription = null
                     )
-
                     Spacer(modifier = Modifier.width(8.dp))
-
                     Text(stringResource(R.string.delete_request))
                 }
             }

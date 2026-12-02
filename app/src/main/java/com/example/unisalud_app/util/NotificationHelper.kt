@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.example.unisalud_app.R
+import com.example.unisalud_app.util.AppSettingsManager
 
 object NotificationHelper {
 
@@ -26,6 +27,9 @@ object NotificationHelper {
     }
 
     fun showIncapacidadNotification(context: Context, title: String, message: String) {
+        if (!AppSettingsManager.areNotificationsEnabled(context)) {
+            return
+        }
         createNotificationChannel(context)
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)

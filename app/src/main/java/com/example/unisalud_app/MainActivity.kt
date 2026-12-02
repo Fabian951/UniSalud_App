@@ -11,6 +11,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.example.unisalud_app.model.User
 import com.example.unisalud_app.model.UserRole
@@ -18,6 +22,7 @@ import com.example.unisalud_app.ui.theme.UniSalud_AppTheme
 import com.example.unisalud_app.view.*
 import com.example.unisalud_app.viewmodel.*
 import com.example.unisalud_app.util.LanguageManager
+import com.example.unisalud_app.util.AppSettingsManager
 
 class MainActivity : ComponentActivity() {
 
@@ -35,7 +40,23 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
-            UniSalud_AppTheme {
+
+            var darkModeEnabled by remember {
+                mutableStateOf(
+                    AppSettingsManager.isDarkModeEnabled(this@MainActivity)
+                )
+            }
+
+            var notificationsEnabled by remember {
+                mutableStateOf(
+                    AppSettingsManager.areNotificationsEnabled(this@MainActivity)
+                )
+            }
+
+            UniSalud_AppTheme(
+                darkTheme = darkModeEnabled
+            ) {
+
                 LaunchedEffect(Unit) {
                     authViewModel.restoreSession { user ->
                         handleUserSuccess(user)
@@ -46,6 +67,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
+
                     when (val screen = mainViewModel.currentScreen) {
 
                         is Screen.Login -> {
@@ -99,20 +121,47 @@ class MainActivity : ComponentActivity() {
                             StudentDashboardScreen(
                                 studentEmail = authViewModel.currentUser?.email
                                     ?: "estudiante@tuuniversidad.edu.co",
+
                                 schedule = scheduleViewModel.schedule,
                                 incapacidades = incapacidadViewModel.incapacidades,
+
                                 onNavigateToUpload = {
                                     mainViewModel.navigateToUploadIncapacidad()
                                 },
+
                                 onViewFullSchedule = {
                                     mainViewModel.navigateToScheduleView()
                                 },
+
                                 onDeletePending = { id ->
                                     incapacidadViewModel.deletePending(id)
                                 },
+
                                 onLogout = {
                                     authViewModel.logout()
                                     mainViewModel.logout()
+                                },
+
+                                notificationsEnabled = notificationsEnabled,
+
+                                onNotificationsEnabledChange = { enabled ->
+                                    notificationsEnabled = enabled
+
+                                    AppSettingsManager.setNotificationsEnabled(
+                                        this@MainActivity,
+                                        enabled
+                                    )
+                                },
+
+                                darkModeEnabled = darkModeEnabled,
+
+                                onDarkModeChange = { enabled ->
+                                    darkModeEnabled = enabled
+
+                                    AppSettingsManager.setDarkModeEnabled(
+                                        this@MainActivity,
+                                        enabled
+                                    )
                                 }
                             )
                         }
@@ -163,10 +212,13 @@ class MainActivity : ComponentActivity() {
                             DoctorDashboardScreen(
                                 doctorEmail = authViewModel.currentUser?.email
                                     ?: "medico.salud@tuuniversidad.edu.co",
+
                                 incapacidades = incapacidadViewModel.incapacidades,
+
                                 onSelectIncapacidad = { inc ->
                                     mainViewModel.selectIncapacidadForDoctor(inc)
                                 },
+
                                 onLogout = {
                                     authViewModel.logout()
                                     mainViewModel.logout()
@@ -179,9 +231,11 @@ class MainActivity : ComponentActivity() {
                                 incapacidad = screen.incapacidad,
                                 photoBase64 = incapacidadViewModel.currentPhotoBase64,
                                 loadingPhoto = incapacidadViewModel.loadingPhoto,
+
                                 onLoadPhoto = {
                                     incapacidadViewModel.loadPhoto(screen.incapacidad.id)
                                 },
+
                                 onStatusUpdated = { newStatus, obs ->
                                     val doctorEmail =
                                         authViewModel.currentUser?.email
@@ -196,6 +250,7 @@ class MainActivity : ComponentActivity() {
                                         mainViewModel.navigateBackToDoctorDashboard()
                                     }
                                 },
+
                                 onBack = {
                                     mainViewModel.navigateBackToDoctorDashboard()
                                 }

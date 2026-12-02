@@ -112,4 +112,11 @@
     <string name="photo_attached_change">Photo attached (Tap to change)</string>
     <string name="select_certificate_photo">Tap to select a certificate photo</string>
     <string name="rest_information_description">Select your medical leave dates (up to five days in the past or future dates are allowed) and attach a photo of the medical certificate.</string>
+
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_description">Enable or disable app notifications</string>
+    <string name="dark_mode_title">Dark mode</string>
+    <string name="dark_mode_description">Switch between light and dark appearance</string>
+    <string name="light_mode_label">Light mode</string>
+    <string name="dark_mode_label">Dark mode</string>
 </resources>

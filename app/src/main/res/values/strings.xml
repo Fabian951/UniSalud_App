@@ -113,4 +113,12 @@
     <string name="photo_attached_change">Foto adjuntada (Toca para cambiar)</string>
     <string name="select_certificate_photo">Tocar para seleccionar foto del certificado</string>
     <string name="rest_information_description">Selecciona las fechas de tu reposo (se permiten hasta cinco días anteriores y fechas futuras) y adjunta la foto del certificado médico.</string>
+
+    <string name="notifications_title">Notificaciones</string>
+    <string name="notifications_description">Activar o desactivar las notificaciones de la aplicación</string>
+    <string name="dark_mode_title">Modo oscuro</string>
+    <string name="dark_mode_description">Cambiar entre apariencia clara y oscura</string>
+    <string name="light_mode_label">Modo claro</string>
+    <string name="dark_mode_label">Modo oscuro</string>
+
 </resources>
