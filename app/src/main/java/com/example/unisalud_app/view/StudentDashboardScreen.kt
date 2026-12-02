@@ -1,5 +1,8 @@
 package com.example.unisalud_app.view
 
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -12,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -19,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.example.unisalud_app.R
 import com.example.unisalud_app.model.IncapacidadItem
 import com.example.unisalud_app.model.ScheduleItem
+import com.example.unisalud_app.util.NotificationHelper
 import com.example.unisalud_app.util.ScheduleValidator
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -31,6 +36,19 @@ fun StudentDashboardScreen(
     onViewFullSchedule: () -> Unit = {},
     onLogout: () -> Unit
 ) {
+    val context = LocalContext.current
+
+    // Launcher para solicitar permiso de notificaciones en Android 13+ (API 33+)
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ -> }
+
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
     // Detección dinámica del día traducida según el recurso del idioma activo
     val dayOfWeekNum = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK)
     val todayName = when (dayOfWeekNum) {
@@ -69,6 +87,20 @@ fun StudentDashboardScreen(
                     }
                 },
                 actions = {
+                    IconButton(
+                        onClick = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                            NotificationHelper.showIncapacidadNotification(
+                                context,
+                                "UniSalud • Notificación de Prueba 🔔",
+                                "¡El sistema de alertas emergentes de UniSalud está activo y funcionando!"
+                            )
+                        }
+                    ) {
+                        Icon(Icons.Default.NotificationsActive, contentDescription = "Probar Notificación")
+                    }
                     IconButton(onClick = onViewFullSchedule) {
                         Icon(Icons.Default.CalendarMonth, contentDescription = stringResource(R.string.view_all))
                     }
@@ -217,11 +249,35 @@ fun StudentDashboardScreen(
 
             item {
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.incapacidades_status_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.incapacidades_status_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                            NotificationHelper.showIncapacidadNotification(
+                                context,
+                                "UniSalud • Alerta Emergente 🔔",
+                                "¡Prueba de notificación del sistema UniSalud completada!"
+                            )
+                        },
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Default.NotificationsActive, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Probar Noti", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
             }
 
             if (incapacidades.isEmpty()) {
